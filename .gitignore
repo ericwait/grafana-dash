@@ -1,0 +1,25 @@
+# --- Secrets / local environment -------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# --- Generated / local data -------------------------------------------------
+# Live InfluxDB probe dumps (not source of truth).
+**/Systems/_probes/*.csv
+
+# --- Editor / OS noise ------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+*.bak
+*~
