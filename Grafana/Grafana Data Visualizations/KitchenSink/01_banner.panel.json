@@ -1,0 +1,27 @@
+{
+  "description": "",
+  "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 2,
+    "w": 24,
+    "x": 0,
+    "y": 0
+  },
+  "id": 1,
+  "options": {
+    "mode": "markdown",
+    "content": "## Kitchen Sink -- Weather + Fleet  \nLeft half: outdoor and indoor weather. Right half: bobcat / lion / tiger. Top tiles are now; lower bands are history and deep stats.",
+    "code": {
+      "language": "plaintext",
+      "showLineNumbers": false,
+      "showMiniMap": false
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "title": "",
+  "transparent": true,
+  "type": "text"
+}

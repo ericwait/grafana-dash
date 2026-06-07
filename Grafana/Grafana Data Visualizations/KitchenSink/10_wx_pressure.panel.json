@@ -1,0 +1,63 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Local barometric pressure (Tempest). Trend tile alerts.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 2,
+      "displayName": "Pressure",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "inhg"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 0,
+    "y": 6
+  },
+  "id": 10,
+  "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink now-tile: Pressure\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Pressure\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Pressure",
+  "type": "stat"
+}

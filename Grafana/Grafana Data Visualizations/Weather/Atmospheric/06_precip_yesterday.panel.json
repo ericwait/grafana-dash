@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Yesterdays precipitation total in inches (converted from mm in Flux), for day-over-day comparison.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 2,
+      "displayName": "Rain Yesterday",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 0.1
+          },
+          {
+            "color": "orange",
+            "value": 0.5
+          },
+          {
+            "color": "red",
+            "value": 1.0
+          }
+        ]
+      },
+      "unit": "lengthin"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 12,
+    "y": 4
+  },
+  "id": 6,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Yesterday\n// Category: Retrospective (yesterdays daily total)\n// =============================================================================\n// PURPOSE\n//   Total precipitation that fell yesterday, for comparison with todays\n//   running total. Provides \"was yesterday wet or dry?\" context.\n//\n// ENTITY\n//   cobham_ln_precipitation_yesterday (mm) -- updates once per day. The\n//   resolution stat (~41000s, ~11h) reflects the long inter-record gap\n//   rather than any sensor latency. -36h lookback is safe.\n//\n//   Converted to inches in Flux to match the project unit convention.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : length / inches (lengthin)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds: same as 05_precip_today.flux for visual consistency.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -36h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_yesterday\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // mm -> inches\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 0.0393701}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_yesterday: \"Yesterday (in)\"})\n\n  |> yield(name: \"Precipitation Yesterday\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Rain Yesterday",
+  "type": "stat"
+}

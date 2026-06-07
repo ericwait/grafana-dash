@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "GPU clock domains in MHz: graphics, SM, memory. Clocks dropping under sustained load while temperature is high is the signature of thermal throttling. Unit left unset so the raw MHz values show without SI rescaling.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 6,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "none"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 28
+  },
+  "id": 12,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lion Drill-down -- GPU clocks\n// Category: Retrospective (bespoke -- GPU)\n// =============================================================================\n// PURPOSE\n//   Current GPU clock domains (MHz) over the time range: graphics, SM, and\n//   memory. Clocks dropping under sustained load while temperature is high\n//   is the signature of thermal throttling.\n//\n// ENTITY\n//   bucket=systems, _measurement=nvidia_smi, machine=lion\n//   fields: clocks_current_graphics, clocks_current_sm, clocks_current_memory\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"nvidia_smi\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n\ngraphics = base\n  |> filter(fn: (r) => r._field == \"clocks_current_graphics\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Graphics\")\n\nsm = base\n  |> filter(fn: (r) => r._field == \"clocks_current_sm\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"SM\")\n\nmemory = base\n  |> filter(fn: (r) => r._field == \"clocks_current_memory\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Memory\")\n\nunion(tables: [graphics, sm, memory])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"GPU clocks\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "GPU clocks (MHz)",
+  "type": "timeseries"
+}

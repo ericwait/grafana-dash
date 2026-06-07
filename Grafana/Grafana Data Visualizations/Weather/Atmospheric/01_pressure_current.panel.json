@@ -1,0 +1,63 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable spot value -- current local barometric pressure in inHg from tempest_air_pressure. Neutral color; the action is in the 3h trend panel.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 2,
+      "displayName": "Current Pressure",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "inhg"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 12,
+    "x": 0,
+    "y": 0
+  },
+  "id": 1,
+  "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Current Pressure\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current barometric pressure in inHg. The absolute value alone is not very\n//   actionable -- what matters for storm prediction is the trend (see panel\n//   02_pressure_trend_3h.flux). This stat is the anchor reading; the trend\n//   stat next to it provides the storm-watch interpretation.\n//\n// ENTITY\n//   tempest_air_pressure -- local barometric pressure from Tempest UDP.\n//   Unit: inHg. Resolution ~70s.\n//\n//   NOTE: This is LOCAL barometric, NOT sea-level adjusted. At elevation the\n//   reading will be lower than the \"29.92 inHg\" sea-level norm by roughly\n//   0.001 inHg per foot. The cobham_ln_pressure_sea_level entity exists if you\n//   prefer the sea-level value; swap the entity name to use it.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   Spot-value stat. The companion history panel (03) shows the smoothed\n//   trend across the dashboard time range.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : pressure / inches of mercury (inhg)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds     : single neutral color (no threshold drama -- the trend\n//                    panel does the alerting). Use Grafana defaults or set a\n//                    single blue/gray step.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_air_pressure: \"Pressure (inHg)\"})\n\n  |> yield(name: \"Current Pressure\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Current Pressure",
+  "type": "stat"
+}

@@ -1,0 +1,74 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Used % per Synology volume from the synology_raid table (total_size - free_size) / total_size. Volume 1 is the ~60 TB main array. Using synology_raid avoids the bind-mount and pseudo-memory rows in the disk table.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 12
+  },
+  "id": 8,
+  "options": {
+    "displayMode": "lcd",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Volume capacity\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Used % per Synology volume, computed from the synology_raid table as\n//   (total_size - free_size) / total_size. One bar per volume (Volume 1 is\n//   the ~60 TB main array), labeled by the volume name. Using synology_raid\n//   avoids the dozens of bind-mount and pseudo-memory rows the disk table\n//   carries.\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_raid, machine=tiger\n//   fields: total_size, free_size (bytes); tag name (one series per volume)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_raid\")\n  |> filter(fn: (r) => r._field == \"total_size\" or r._field == \"free_size\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> pivot(rowKey: [\"name\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      name: r.name,\n      _value: (float(v: r.total_size) - float(v: r.free_size))\n          / float(v: r.total_size) * 100.0,\n  }))\n  |> keep(columns: [\"_value\", \"name\"])\n  |> rename(columns: {name: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Volume capacity\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Volume capacity",
+  "type": "bargauge"
+}

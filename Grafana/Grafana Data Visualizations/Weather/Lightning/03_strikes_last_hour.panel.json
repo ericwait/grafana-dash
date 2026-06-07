@@ -1,0 +1,71 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable safety stat -- strikes counted in the last 60 min from cobham_ln_lightning_count_last_1_hr. Green 0, amber 1-5, red >=6.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Strikes Last Hour",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": 1
+          },
+          {
+            "color": "red",
+            "value": 6
+          }
+        ]
+      },
+      "unit": "short"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 12,
+    "y": 0
+  },
+  "id": 3,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lightning -- Strikes in Last Hour\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Count of detected strikes in the past 60 minutes. Tells you the storms\n//   *intensity* (one stray strike vs. an active cell overhead) and pairs with\n//   the trend panel to answer \"is this getting worse?\"\n//\n// ENTITY\n//   cobham_ln_lightning_count_last_1_hr -- rolling 1-hour counter from the\n//   WeatherFlow cloud API. Sample resolution ~32 min average -- the counter is\n//   maintained continuously upstream but this users Influx only sees updates\n//   when the cloud API publishes. Already an integer count, no aggregation.\n//\n// WHY NO SMOOTHING\n//   \"Right now\" stat. The companion sparkline panel\n//   (05_strikes_sparkline.flux) shows the smoothed history.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : short / none (or \"Strikes\")\n//   Decimals       : 0\n//   Color mode     : Background\n//   Graph mode     : None\n//   Text mode      : Value and name\n//   Thresholds (Absolute, ascending -- MORE strikes = WORSE):\n//     green  : -Infinity   (0)\n//     orange : 1           (1-5 strikes, isolated activity)\n//     red    : 6           (>= 6 strikes, active cell)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  // -2h lookback because cobham_ln_lightning_count_last_1_hr only updates\n  // ~every 30 min on average; -10m would frequently return empty during quiet\n  // periods even though the latest value is still meaningful.\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_lightning_count_last_1_hr\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_lightning_count_last_1_hr: \"Strikes (1 hr)\"})\n\n  |> yield(name: \"Strikes Last Hour\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Strikes Last Hour",
+  "type": "stat"
+}

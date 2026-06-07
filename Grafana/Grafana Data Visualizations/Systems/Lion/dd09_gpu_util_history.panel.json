@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "GPU engine utilization % over time: compute, memory controller, encoder, decoder. Shows whether a workload is compute-bound, memory-bound, or doing media transcode.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "blue",
+            "value": 25.0
+          },
+          {
+            "color": "yellow",
+            "value": 75.0
+          },
+          {
+            "color": "orange",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 20
+  },
+  "id": 9,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lion Drill-down -- GPU utilization history\n// Category: Retrospective (bespoke -- GPU)\n// =============================================================================\n// PURPOSE\n//   GPU engine utilization % over the time range, one line per engine:\n//   compute (utilization_gpu), memory controller (utilization_memory),\n//   and the video encoder / decoder. Lets you see whether a workload is\n//   compute-bound, memory-bound, or doing media transcode.\n//\n// ENTITY\n//   bucket=systems, _measurement=nvidia_smi, machine=lion\n//   fields: utilization_gpu, utilization_memory, utilization_encoder,\n//   utilization_decoder\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"nvidia_smi\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n\ncompute = base\n  |> filter(fn: (r) => r._field == \"utilization_gpu\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Compute\")\n\nmemctl = base\n  |> filter(fn: (r) => r._field == \"utilization_memory\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Memory ctrl\")\n\nencoder = base\n  |> filter(fn: (r) => r._field == \"utilization_encoder\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Encoder\")\n\ndecoder = base\n  |> filter(fn: (r) => r._field == \"utilization_decoder\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Decoder\")\n\nunion(tables: [compute, memctl, encoder, decoder])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"GPU utilization\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "GPU utilization history",
+  "type": "timeseries"
+}

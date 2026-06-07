@@ -1,0 +1,14 @@
+# Python dependencies for the Grafana Data Visualizations build + probe tools.
+#
+# Install with:
+#   pip install -r requirements.txt
+#
+# influxdb-client       -- official client for InfluxDB 2.x (Flux queries).
+# pandas                -- DataFrame return type for InfluxDB query results.
+# python-dotenv         -- load .env file for InfluxDB connection details.
+# ciso8601              -- fast ISO 8601 parser; speeds up large InfluxDB pulls.
+
+influxdb-client>=1.40.0
+pandas>=2.0.0
+python-dotenv>=1.0.0
+ciso8601>=2.3.0

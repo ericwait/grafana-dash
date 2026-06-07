@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Basement / main hall / upstairs temperatures, smoothed.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 6,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "fahrenheit"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 9,
+    "w": 8,
+    "x": 0,
+    "y": 18
+  },
+  "id": 22,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink: indoor room temperatures, smoothed\nsmooth_n = 5\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"basement_temperature\"\n     or r[\"entity_id\"] == \"main_hallway_temperature\"\n     or r[\"entity_id\"] == \"upstairs_hallway_temperature\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {\n      basement_temperature: \"Basement\",\n      main_hallway_temperature: \"Main Hall\",\n      upstairs_hallway_temperature: \"Upstairs\",\n    })\n  |> yield(name: \"Indoor Temperature History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Indoor Room Temps",
+  "type": "timeseries"
+}

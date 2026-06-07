@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Temp / feels-like / dew point across the time range, smoothed.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 6,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "fahrenheit"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 10
+  },
+  "id": 18,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink: outdoor temp / feels-like / dew point, smoothed\nsmooth_n = 5\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_temperature\"\n     or r[\"entity_id\"] == \"tempest_feels_like\"\n     or r[\"entity_id\"] == \"tempest_dew_point\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {\n      tempest_temperature: \"Temp\",\n      tempest_feels_like: \"Feels like\",\n      tempest_dew_point: \"Dew point\",\n    })\n  |> yield(name: \"Temperature History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Outdoor Temp History",
+  "type": "timeseries"
+}

@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Pressure change over 3h. Sharp fall = storm imminent.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 3,
+      "displayName": "3h Trend",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "red",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": -0.15
+          },
+          {
+            "color": "yellow",
+            "value": -0.09
+          },
+          {
+            "color": "green",
+            "value": -0.03
+          }
+        ]
+      },
+      "unit": "inhg"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 3,
+    "y": 6
+  },
+  "id": 11,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink: 3h barometric trend (storm watch)\nfrom(bucket: \"homeassistant\")\n  |> range(start: -3h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> sort(columns: [\"_time\"], desc: false)\n  |> group()\n  |> reduce(\n      identity: {first_val: 0.0, last_val: 0.0, seen: false},\n      fn: (r, accumulator) => ({\n          first_val:\n            if accumulator.seen\n              then accumulator.first_val\n              else float(v: r._value),\n          last_val: float(v: r._value),\n          seen: true,\n      })\n  )\n  |> map(fn: (r) => ({\n      _time: now(),\n      _value: if r.seen then r.last_val - r.first_val else 0.0,\n    }))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Pressure 3h Trend\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "3h Trend",
+  "type": "stat"
+}

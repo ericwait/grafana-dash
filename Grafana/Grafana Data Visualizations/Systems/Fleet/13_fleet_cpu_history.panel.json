@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "CPU usage % over the dashboard time range, one line per machine. Bobcat and Lion use Telegraf-native usage_active; Tiger computes 100 - usage_idle from SNMP. Lines are renamed (set _field) to friendly labels for the legend.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 75.0
+          },
+          {
+            "color": "red",
+            "value": 90.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 16
+  },
+  "id": 13,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- CPU History (all three machines)\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Time series of CPU usage % across the entire fleet. One line per\n//   machine, with bobcat and lion using Telegraf-native usage_active and\n//   tiger computing 100 - usage_idle from its SNMP scrape.\n//\n//   Each per-machine pipeline aggregates over the window injected by\n//   Grafana (v.windowPeriod), then a final union() merges them. The\n//   set(key:\"_field\", value:\"...\") renames the field tag to a friendly\n//   machine name so the legend shows \"Bobcat\" / \"Lion\" / \"Tiger\".\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : percent\n//   Line width     : 2\n//   Fill opacity   : 8\n//   Y-axis         : auto (0-100 expected)\n//   Legend         : bottom, list\n// =============================================================================\n\nbobcat = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_active\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Bobcat\")\n\nlion = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_active\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Lion\")\n\ntiger = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_idle\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> map(fn: (r) => ({r with _value: 100.0 - r._value}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Tiger\")\n\nunion(tables: [bobcat, lion, tiger])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Fleet CPU History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Fleet CPU History",
+  "type": "timeseries"
+}

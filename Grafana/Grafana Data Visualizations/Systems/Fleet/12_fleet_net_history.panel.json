@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Combined rx+tx bytes per second across ALL network interfaces per machine. Computed via derivative() over the cumulative bytes_recv / bytes_sent counters from Telegraf inputs.net and tiger SNMP IF-MIB::ifXTable. Unit is bytes/sec (auto-formats to KB/s, MB/s as needed).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "Bps"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 26
+  },
+  "id": 12,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Network Throughput History (all three machines)\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Time series of network throughput across the fleet. One line per\n//   machine, showing TOTAL rx+tx bytes/s across all interfaces.\n//\n//   Telegraf-native inputs.net emits cumulative counters (bytes_recv,\n//   bytes_sent). We compute throughput via derivative() in bytes/sec, then\n//   sum across interfaces per machine to get a single fleet-level number.\n//\n//   Bobcat and lion use native Telegraf bytes_recv / bytes_sent fields;\n//   tiger uses SNMP-derived bytes_recv / bytes_sent that also live under\n//   the `net` measurement (same field names) thanks to consistent\n//   tiger_snmp.conf naming. So the same query shape works for all three.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : Bps (bytes / sec; Grafana auto-formats to KB/s, MB/s)\n//   Line width     : 2\n//   Fill opacity   : 8\n//   Y-axis         : auto (idle ~0, sustained activity ~MB/s, max varies)\n//   Legend         : bottom, list\n//\n// CAVEAT\n//   We sum across ALL interfaces per machine, so tiger has docker0 /\n//   docker-* bridges adding to its total. If you want only the physical\n//   uplink interface, filter on r.interface == \"eth0\" (tiger) or\n//   r.interface =~ /en[0-9]+/ (bobcat) inside each per-machine block.\n// =============================================================================\n\nbobcat = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"machine\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Bobcat\")\n\nlion = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"machine\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Lion\")\n\ntiger = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"machine\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Tiger\")\n\nunion(tables: [bobcat, lion, tiger])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Fleet Network History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Fleet Network Throughput",
+  "type": "timeseries"
+}

@@ -1,0 +1,74 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Used % across all 5 watched volumes -- Bobcat Root / NVMe / Drobo, Lion C:, Tiger Volume 1. Horizontal LCD bars colored by the shared disk thresholds (yellow >70, orange >85, red >95). Glance value: the bar that pops orange / red is the one to act on, regardless of which machine it lives on.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 6,
+    "w": 24,
+    "x": 0,
+    "y": 8
+  },
+  "id": 7,
+  "options": {
+    "displayMode": "lcd",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- All Disks Bargauge (combined)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   One bargauge panel showing % used for every disk we care about across\n//   the fleet, ranked together so the eye picks out the fullest. Replaces\n//   the 5 separate disk stat tiles with a single denser panel.\n//\n//   Each per-disk pipeline returns one row (the latest used_percent),\n//   labeled via set(_field). union() merges them; group() flattens the\n//   tag set so Grafana sees 5 distinct series in a single result.\n//\n//   Tiger uses computed used_percent (size_blocks / used_blocks math)\n//   because UCD-SNMP-MIB does not publish used_percent directly.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Bar gauge (orientation=horizontal, display=lcd)\n//   Unit           : percent\n//   Min/Max        : 0 / 100\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nbobcat_root = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> set(key: \"_field\", value: \"Bobcat Root\")\n\nbobcat_nvme = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/Volumes/nvmeStick\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> set(key: \"_field\", value: \"Bobcat NVMe\")\n\nbobcat_drobo = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/Volumes/Drobo\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> set(key: \"_field\", value: \"Bobcat Drobo\")\n\nlion_c = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> filter(fn: (r) => r.path == \"\\\\C:\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> set(key: \"_field\", value: \"Lion C:\")\n\ntiger_vol1 = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"size_blocks\" or r._field == \"used_blocks\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> filter(fn: (r) => r.path == \"/volume1\")\n  |> last()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value: float(v: r.used_blocks) / float(v: r.size_blocks) * 100.0,\n  }))\n  |> keep(columns: [\"_value\"])\n  |> set(key: \"_field\", value: \"Tiger Vol 1\")\n\nunion(tables: [bobcat_root, bobcat_nvme, bobcat_drobo, lion_c, tiger_vol1])\n  |> group()\n  |> yield(name: \"Fleet Disks\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Fleet Disks",
+  "type": "bargauge"
+}

@@ -1,0 +1,74 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current used % for every mounted volume on bobcat (/, /Volumes/nvmeStick, /Volumes/Drobo, ...). One bar per mount, labeled by path; new mounts appear automatically.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 12
+  },
+  "id": 7,
+  "options": {
+    "displayMode": "lcd",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Disk capacity by mount\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current used % for every mounted volume on bobcat, one bar per mount.\n//   inputs.disk emits one series per path. macOS floods this with ~180\n//   Time Machine snapshot mounts (/Volumes/.timemachine/.../*.backup) and\n//   synthetic firmlinks (/System/Volumes/*), so we scope to the real\n//   volumes: the root \"/\" plus any single-segment /Volumes/<name> that is\n//   not hidden (no leading dot) and has no deeper path. The path tag\n//   becomes the bar label, so new real volumes appear automatically.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent, machine=bobcat\n//   tag path (one series per mount)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/\" or r.path =~ /^\\/Volumes\\/[^\\/.][^\\/]*$/)\n  |> last()\n  |> keep(columns: [\"_value\", \"path\"])\n  |> rename(columns: {path: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Disk capacity\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Disk capacity by mount",
+  "type": "bargauge"
+}

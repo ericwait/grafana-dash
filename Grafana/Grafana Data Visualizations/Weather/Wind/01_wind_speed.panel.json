@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable -- 1-min averaged wind speed from tempest_wind_speed_average. Green <10 mph, yellow 10-20, orange 20-30, red >30.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Wind Speed",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 10
+          },
+          {
+            "color": "orange",
+            "value": 20
+          },
+          {
+            "color": "red",
+            "value": 30
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 0,
+    "y": 0
+  },
+  "id": 1,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Wind -- Current Speed\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show the most recent 1-minute averaged wind speed in mph. Pairs with the\n//   Gust stat for the \"is it windy right now and how rough?\" read.\n//\n// ENTITY\n//   tempest_wind_speed_average -- 1-minute mean from local Tempest UDP.\n//   Unit: mph. Resolution ~60s.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   \"Right now\" stat. The companion sparkline panel (05_speed_envelope.flux)\n//   shows the smoothed history across the dashboard time range.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- MORE wind = more attention):\n//     green  : -Infinity   (calm, < 10 mph)\n//     yellow : 10          (breezy, 10-20 mph)\n//     orange : 20          (strong, 20-30 mph)\n//     red    : 30          (heavy/dangerous, > 30 mph)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_wind_speed_average\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_wind_speed_average: \"Wind (mph)\"})\n\n  |> yield(name: \"Wind Speed\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Wind Speed",
+  "type": "stat"
+}

@@ -1,0 +1,12 @@
+// KitchenSink: Tiger (Synology) per-drive temperatures
+from(bucket: "systems")
+  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)
+  |> filter(fn: (r) => r._measurement == "synology_drive")
+  |> filter(fn: (r) => r._field == "temperature")
+  |> filter(fn: (r) => r.machine == "tiger")
+  |> filter(fn: (r) => r._value > 0)
+  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)
+  |> keep(columns: ["_time", "_value", "id"])
+  |> rename(columns: {id: "_field"})
+  |> group(columns: ["_field"])
+  |> yield(name: "Drive temperatures history")

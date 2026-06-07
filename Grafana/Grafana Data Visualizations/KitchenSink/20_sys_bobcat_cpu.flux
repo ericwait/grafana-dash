@@ -1,0 +1,10 @@
+// KitchenSink now-tile: Bobcat CPU
+from(bucket: "systems")
+  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)
+  |> filter(fn: (r) => r._measurement == "cpu")
+  |> filter(fn: (r) => r._field == "usage_active")
+  |> filter(fn: (r) => r.cpu == "cpu-total")
+  |> filter(fn: (r) => r.machine == "bobcat")
+  |> last()
+  |> keep(columns: ["_value"])
+  |> yield(name: "Bobcat CPU")

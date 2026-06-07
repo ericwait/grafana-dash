@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Seconds since tiger last had SNMP data scraped successfully. Bobcat scrapes tiger every 30s, so the green band is wider than the bobcat/lion liveness tiles.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Tiger Last Seen",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 60.0
+          },
+          {
+            "color": "orange",
+            "value": 180.0
+          },
+          {
+            "color": "red",
+            "value": 600.0
+          }
+        ]
+      },
+      "unit": "s"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 16,
+    "y": 20
+  },
+  "id": 14,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Tiger Last Seen\n// Category: Liveness\n// =============================================================================\n// PURPOSE\n//   Seconds since tiger last had SNMP data scraped successfully. There is\n//   NO Telegraf running on tiger -- bobcat scrapes it via SNMP every 30s.\n//   So \"last seen\" really means \"last successful SNMP poll from bobcat\".\n//\n//   We filter on _measurement=cpu (the lightest SNMP query in our config,\n//   just three scalar fields) because internal_agent does not exist for\n//   tiger (no agent on the box). Any tiger-tagged write proves the SNMP\n//   path is alive.\n//\n// ENTITY\n//   bucket=systems, machine=tiger, _measurement=cpu\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : s\n//   Decimals       : 0\n//   Thresholds     : green / yellow >60 / orange >180 / red >600\n//                    (looser than bobcat/lion because SNMP scrape is 30s)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: -10m)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0,\n  }))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Tiger Last Seen\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Tiger Last Seen",
+  "type": "stat"
+}

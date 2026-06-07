@@ -1,0 +1,113 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "System fan / CPU fan / power-supply / RAID status as four mini-tiles. Each is a Synology enum: 1 = Normal (OK, green); fans and power use 2 = Failed; RAID uses 11 = Degraded, 12 = Crashed (2-10 are in-progress repair/scrub/expand). Anything above OK is red.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "${__field.name}",
+      "mappings": [
+        {
+          "type": "value",
+          "options": {
+            "1": {
+              "text": "OK",
+              "index": 0
+            },
+            "2": {
+              "text": "Failed",
+              "index": 1
+            },
+            "11": {
+              "text": "Degraded",
+              "index": 2
+            },
+            "12": {
+              "text": "Crashed",
+              "index": 3
+            }
+          }
+        }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "red",
+            "value": 1.5
+          }
+        ]
+      },
+      "unit": "none"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 28
+  },
+  "id": 12,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": true
+    },
+    "textMode": "value_and_name",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (System fan query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile A\n// =============================================================================\n// PURPOSE\n//   System (chassis) fan status: 1 = Normal, 2 = Failed. One of four\n//   mini-tiles in the Health status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_system_fan_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_system_fan_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"System fan\"})\n  |> set(key: \"_field\", value: \"System fan\")\n  |> yield(name: \"System fan\")\n",
+      "refId": "A"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (CPU fan query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile B\n// =============================================================================\n// PURPOSE\n//   CPU fan status: 1 = Normal, 2 = Failed. Mini-tile B of the Health\n//   status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_cpu_fan_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_cpu_fan_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"CPU fan\"})\n  |> set(key: \"_field\", value: \"CPU fan\")\n  |> yield(name: \"CPU fan\")\n",
+      "refId": "B"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (Power query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile C\n// =============================================================================\n// PURPOSE\n//   Power-supply status: 1 = Normal, 2 = Failed. Mini-tile C of the Health\n//   status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_power_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_power_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"Power\"})\n  |> set(key: \"_field\", value: \"Power\")\n  |> yield(name: \"Power\")\n",
+      "refId": "C"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (RAID query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile D\n// =============================================================================\n// PURPOSE\n//   RAID/volume status from the synology_raid table: 1 = Normal, 2-10 =\n//   in-progress activity (repair / scrub / expand), 11 = Degraded, 12 =\n//   Crashed. Mini-tile D of the Health status panel; renames _value to the\n//   tile label. If more than one volume exists this reduces to the last\n//   one; split per name if that ever matters.\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_raid, _field=status, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_raid\")\n  |> filter(fn: (r) => r._field == \"status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"RAID\"})\n  |> set(key: \"_field\", value: \"RAID\")\n  |> yield(name: \"RAID\")\n",
+      "refId": "D"
+    }
+  ],
+  "title": "Health status",
+  "type": "stat"
+}

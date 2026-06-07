@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current precipitation intensity (in/h).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 2,
+      "displayName": "Rain Rate",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 0.01
+          },
+          {
+            "color": "orange",
+            "value": 0.1
+          },
+          {
+            "color": "red",
+            "value": 0.4
+          }
+        ]
+      },
+      "unit": "short"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 9,
+    "y": 6
+  },
+  "id": 13,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink now-tile: Rain Intensity\n// Wide lookback: this entity records-on-change, so when it is dry the last\n// recorded value (0) is still the current truth -- a narrow window would\n// return \"No data\" on a clear day. last() always yields the live intensity.\nfrom(bucket: \"homeassistant\")\n  |> range(start: -24h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_precipitation_intensity\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Rain Intensity\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Rain Rate",
+  "type": "stat"
+}

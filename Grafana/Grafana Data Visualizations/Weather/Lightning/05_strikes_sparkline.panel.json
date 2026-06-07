@@ -1,0 +1,85 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Time series context for the four lightning stat tiles -- smoothed cobham_ln_lightning_count_last_1_hr across the dashboard time range. Thresholds drawn as reference lines.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 10,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": 1
+          },
+          {
+            "color": "red",
+            "value": 6
+          }
+        ]
+      },
+      "unit": "short"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 4
+  },
+  "id": 5,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lightning -- Strikes Sparkline (Rolling 1hr count)\n// Category: Glanceable context (companion to the four stat panels)\n// =============================================================================\n// PURPOSE\n//   Show how the rolling 1-hour strike count has evolved across the dashboard\n//   time range. Lives below the four stat tiles to give the \"story\" behind the\n//   current values. Honors v.timeRangeStart/Stop so it scales with the\n//   dashboards time picker.\n//\n// FOLLOWS THE projects BUFFER-AWARE SMOOTHING CONVENTION\n//   smooth_n is tunable per entity. With strike data being bursty (single\n//   strikes can spike the 1hr counter), a small smoothing window (n=5)\n//   visually settles isolated points without hiding real activity.\n//\n// ENTITY\n//   cobham_ln_lightning_count_last_1_hr\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : short / none (or \"Strikes\")\n//   Line interpolation : Smooth (or Linear)\n//   Fill opacity   : 10-20\n//   Stack series   : Off\n//   Show points    : Auto\n//   Thresholds (overlay, same as Strikes Last Hour stat):\n//     orange at 1, red at 6\n//     Show thresholds as lines (no fill) for visual reference\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\n// smooth_n is small because cobham_ln_lightning_count_last_1_hr only samples\n// ~every 30 min -- over a typical 6h dashboard window you will have ~12 points\n// and smoothing too aggressively will erase real spikes. Bump higher only if\n// you regularly look at multi-day ranges.\nsmooth_n = 3\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\n// Buffers so the moving average is seeded before the visible window begins.\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 5m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_lightning_count_last_1_hr\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n\n  // Apply per-entity smoothing\n  |> movingAverage(n: smooth_n)\n\n  // Crop back to the dashboards visible range\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  // Shape and rename for human-readable legend / tooltip\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_lightning_count_last_1_hr: \"Strikes (rolling 1 hr)\"})\n\n  |> yield(name: \"Strikes Rolling 1hr\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Strikes (Rolling 1 hr)",
+  "type": "timeseries"
+}

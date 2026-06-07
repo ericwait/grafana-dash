@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current GPU die temperature (RTX 3080 Laptop, nvidia_smi). The 30-series laptop parts throttle around 87 C; a sustained climb toward that is the headline thermal signal.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "GPU temp",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 80.0
+          },
+          {
+            "color": "red",
+            "value": 87.0
+          }
+        ]
+      },
+      "unit": "celsius"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 12,
+    "y": 0
+  },
+  "id": 3,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lion Drill-down -- GPU temperature (now)\n// Category: Glanceable (bespoke -- GPU)\n// =============================================================================\n// PURPOSE\n//   Current GPU die temperature on lion (NVIDIA RTX 3080 Laptop) from\n//   nvidia_smi. The RTX 30-series laptop parts throttle around 87 C; a\n//   sustained climb toward that is the headline thermal signal.\n//\n// ENTITY\n//   bucket=systems, _measurement=nvidia_smi, _field=temperature_gpu,\n//   machine=lion\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"nvidia_smi\")\n  |> filter(fn: (r) => r._field == \"temperature_gpu\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"GPU temp\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "GPU temp",
+  "type": "stat"
+}

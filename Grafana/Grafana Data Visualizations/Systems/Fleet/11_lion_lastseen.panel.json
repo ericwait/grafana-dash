@@ -1,0 +1,82 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Seconds since lion last wrote any internal_agent metric. Lion is a laptop -- expect minutes/hours when the lid is closed or it is suspended.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Lion Last Seen",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 30.0
+          },
+          {
+            "color": "orange",
+            "value": 120.0
+          },
+          {
+            "color": "red",
+            "value": 300.0
+          }
+        ]
+      },
+      "unit": "s",
+      "links": [
+        {
+          "title": "Lion drill-down",
+          "url": "/d/systems-lion-v1?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 8,
+    "y": 12
+  },
+  "id": 11,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Lion Last Seen\n// Category: Liveness\n// =============================================================================\n// PURPOSE\n//   Seconds since lion last wrote any internal_agent metric. Same shape\n//   as the bobcat probe. Lion is a laptop -- expect this to spike to\n//   minutes/hours when the lid is closed or the box is suspended.\n//\n// ENTITY\n//   bucket=systems, _measurement=internal_agent, machine=lion\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : s\n//   Decimals       : 0\n//   Thresholds     : green / yellow >30 / orange >120 / red >300\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: -10m)\n  |> filter(fn: (r) => r._measurement == \"internal_agent\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> last()\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0,\n  }))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Lion Last Seen\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Lion Last Seen",
+  "type": "stat"
+}

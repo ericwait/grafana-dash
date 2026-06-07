@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Drobo DAS mounted at /Volumes/Drobo (~96 TiB). Bulk media / archive storage. % climbs gradually over months.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Bobcat Drobo",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 16,
+    "y": 8
+  },
+  "id": 9,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat Drobo %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Drobo DAS mounted at /Volumes/Drobo on bobcat. 96 TiB array used as\n//   bulk media / archive storage. Slow but big -- the % climbs gradually\n//   over months, so yellow/orange thresholds give plenty of lead time to\n//   buy more capacity.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent\n//   tags: machine=bobcat, path=/Volumes/Drobo\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/Volumes/Drobo\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Bobcat Drobo\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Bobcat Drobo",
+  "type": "stat"
+}

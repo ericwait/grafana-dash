@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable trend stat -- pct change in strike rate (last 1hr) vs the 3hr average rate. Green decaying, yellow steady, orange 25-100 pct intensifying, red >100 pct.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Lightning Trend",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 0
+          },
+          {
+            "color": "orange",
+            "value": 25
+          },
+          {
+            "color": "red",
+            "value": 100
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 0
+  },
+  "id": 4,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lightning -- Trend (Intensifying vs Decaying)\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Distinguish \"storm approaching\" from \"storm passing.\" Compares the rate of\n//   strikes over the last 1 hour against the average rate over the last 3\n//   hours. Positive value = activity is accelerating; negative = decaying.\n//\n//   Formula:\n//     rate_1hr  = count_last_1_hr            (strikes per hour, last 1h)\n//     rate_3hr  = count_last_3_hr / 3        (strikes per hour, last 3h avg)\n//     % change  = (rate_1hr - rate_3hr) / rate_3hr * 100\n//\n//   Guard: if rate_3hr == 0 (no storms in the last 3h), emit 0 -- there is no\n//   meaningful trend when the baseline is zero. Combined with the \"Strikes\n//   Last Hour\" stat showing 0, this reads as \"all quiet.\"\n//\n// WHY REDUCE INSTEAD OF JOIN/PIVOT\n//   The two source entities are different time series; their last() records\n//   carry different _time values, which makes pivot-on-_time produce two rows\n//   with nulls. Reduce collapses them into one record cleanly.\n//\n// ENTITIES\n//   cobham_ln_lightning_count_last_1_hr\n//   cobham_ln_lightning_count_last_3_hr\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent (%)\n//   Decimals       : 0\n//   Color mode     : Background\n//   Graph mode     : None\n//   Text mode      : Value and name\n//   Thresholds (Absolute, ascending -- POSITIVE = intensifying = bad):\n//     green  : -Infinity   (decaying, < 0%)\n//     yellow : 0           (steady, 0-25%)\n//     orange : 25          (intensifying, 25-100%)\n//     red    : 100         (rapidly intensifying, > 100%)\n//   Value mappings (optional, for readability):\n//     0 -> \"Steady\"\n//   Field overrides (optional):\n//     Add a \"+\" prefix to positive values via Standard options > Display name\n//     pattern, or use Stat > Text size + an icon panel for an arrow.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  // -2h lookback: both cobham_ln_lightning_count entities update only ~every\n  // 30 min, so -10m would often return empty during quiet periods.\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"cobham_ln_lightning_count_last_1_hr\"\n     or r[\"entity_id\"] == \"cobham_ln_lightning_count_last_3_hr\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Collapse the two single-row series into one record via reduce.\n  |> group()\n  |> reduce(\n      identity: {c1: 0.0, c3: 0.0},\n      fn: (r, accumulator) => ({\n          c1:\n            if r.entity_id == \"cobham_ln_lightning_count_last_1_hr\"\n              then float(v: r._value)\n              else accumulator.c1,\n          c3:\n            if r.entity_id == \"cobham_ln_lightning_count_last_3_hr\"\n              then float(v: r._value)\n              else accumulator.c3,\n      })\n  )\n\n  // Compute the % change vs the 3-hour average rate.\n  |> map(fn: (r) => {\n      rate3 = r.c3 / 3.0\n      pct = if rate3 > 0.0 then ((r.c1 - rate3) / rate3) * 100.0 else 0.0\n      return {_time: now(), _value: pct}\n    })\n\n  |> rename(columns: {_value: \"Trend (% delta vs 3hr avg)\"})\n  |> yield(name: \"Lightning Trend\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Lightning Trend",
+  "type": "stat"
+}

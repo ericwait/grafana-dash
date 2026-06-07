@@ -1,0 +1,513 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFLUXDB",
+      "label": "InfluxDB",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "influxdb",
+      "pluginName": "InfluxDB"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.0"
+    },
+    {
+      "type": "datasource",
+      "id": "influxdb",
+      "name": "InfluxDB",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "operato-windrose-panel",
+      "name": "Operato-Windrose-Panel",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Glanceable wind panels backed by Home Assistant Tempest entities in InfluxDB. Three stat tiles (speed, gust, spread) over a wind rose and a speed envelope timeseries.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Glanceable -- 1-min averaged wind speed from tempest_wind_speed_average. Green <10 mph, yellow 10-20, orange 20-30, red >30.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Wind Speed",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "orange",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          },
+          "unit": "velocitymph"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Wind -- Current Speed\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show the most recent 1-minute averaged wind speed in mph. Pairs with the\n//   Gust stat for the \"is it windy right now and how rough?\" read.\n//\n// ENTITY\n//   tempest_wind_speed_average -- 1-minute mean from local Tempest UDP.\n//   Unit: mph. Resolution ~60s.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   \"Right now\" stat. The companion sparkline panel (05_speed_envelope.flux)\n//   shows the smoothed history across the dashboard time range.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- MORE wind = more attention):\n//     green  : -Infinity   (calm, < 10 mph)\n//     yellow : 10          (breezy, 10-20 mph)\n//     orange : 20          (strong, 20-30 mph)\n//     red    : 30          (heavy/dangerous, > 30 mph)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_wind_speed_average\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_wind_speed_average: \"Wind (mph)\"})\n\n  |> yield(name: \"Wind Speed\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Speed",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Glanceable -- 1-min max gust from tempest_wind_gust. Thresholds shifted higher than the speed tile because gusts naturally exceed the mean. Red at >40 mph = damaging.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Wind Gust",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 15
+              },
+              {
+                "color": "orange",
+                "value": 25
+              },
+              {
+                "color": "red",
+                "value": 40
+              }
+            ]
+          },
+          "unit": "velocitymph"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Wind -- Current Gust\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show the maximum gust observed in the last minute. Together with the\n//   average speed and the gust spread, this answers \"is the wind dangerous\n//   right now?\" High gusts threaten outdoor structures and activities even\n//   when the average speed looks mild.\n//\n// ENTITY\n//   tempest_wind_gust -- 1-minute maximum from local Tempest UDP.\n//   Unit: mph. Resolution ~60s.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   \"Right now\" stat. See notes in 01_wind_speed.flux.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- gust thresholds shifted higher than\n//   the average-speed thresholds because gusts naturally exceed the mean):\n//     green  : -Infinity   (< 15 mph)\n//     yellow : 15          (15-25 mph)\n//     orange : 25          (25-40 mph)\n//     red    : 40          (> 40 mph -- damaging gusts)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_wind_gust\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_wind_gust: \"Gust (mph)\"})\n\n  |> yield(name: \"Wind Gust\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Gust",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Glanceable -- gust minus lull over the last minute. Indicates turbulence: low = steady wind, high = unpredictable gusts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Gust Spread",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5
+              },
+              {
+                "color": "orange",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
+            ]
+          },
+          "unit": "velocitymph"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Wind -- Gust Spread (Turbulence Indicator)\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   The spread between gust and lull (max - min) over the last minute. A small\n//   spread means steady wind; a large spread means turbulent, hard-to-predict\n//   gusts. Useful for activities sensitive to gust variability (sailing,\n//   flying, anything with a kite or canopy).\n//\n//   Formula:\n//     spread = gust - lull\n//\n// WHY REDUCE INSTEAD OF JOIN/PIVOT\n//   The two source entities are different series; their last() records carry\n//   different _time values, which makes pivot-on-_time produce two rows with\n//   nulls. Reduce collapses them into one record cleanly. Same pattern as the\n//   lightning trend panel.\n//\n// ENTITIES\n//   tempest_wind_gust  -- 1-min max\n//   tempest_wind_lull  -- 1-min min\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- larger spread = more turbulent):\n//     green  : -Infinity   (steady, < 5 mph spread)\n//     yellow : 5           (light gusts, 5-10 mph)\n//     orange : 10          (gusty, 10-20 mph)\n//     red    : 20          (turbulent, > 20 mph spread)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_gust\"\n     or r[\"entity_id\"] == \"tempest_wind_lull\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Collapse the two single-row series into one record via reduce.\n  |> group()\n  |> reduce(\n      identity: {gust: 0.0, lull: 0.0},\n      fn: (r, accumulator) => ({\n          gust:\n            if r.entity_id == \"tempest_wind_gust\"\n              then float(v: r._value)\n              else accumulator.gust,\n          lull:\n            if r.entity_id == \"tempest_wind_lull\"\n              then float(v: r._value)\n              else accumulator.lull,\n      })\n  )\n\n  // Compute the spread (mph).\n  |> map(fn: (r) => ({_time: now(), _value: r.gust - r.lull}))\n\n  |> rename(columns: {_value: \"Gust Spread (mph)\"})\n  |> yield(name: \"Wind Gust Spread\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Gust Spread",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Polar histogram of wind direction frequency binned by speed. Honors the dashboard time picker so the same panel serves short-range current-direction views and long-range prevailing-wind views. Uses the Operato Windrose plugin.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "speedField": "wind_speed",
+        "directionField": "wind_direction",
+        "speedBuckets": [
+          5,
+          10,
+          20,
+          30
+        ],
+        "speedBucketsSizeAuto": false,
+        "speedBucketsCount": 5,
+        "speedBucketsSize": 5,
+        "petalsPer90Deg": 3,
+        "directionBucketCount": 12,
+        "windSpeedUnit": "mph",
+        "colorPalette": "redscale",
+        "tooltipDecimalPlaces": 1,
+        "windroseLabels": "compass",
+        "cardinalLabels": "cardinal",
+        "showLegend": true,
+        "doesLegendOverlay": false,
+        "legendPosition": "right",
+        "legendAnchor": "bottom"
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Wind -- Wind Rose (Direction Frequency)\n// Category: Glanceable + retrospective\n// =============================================================================\n// PURPOSE\n//   Polar histogram of wind direction frequency, binned by speed. Reveals at\n//   a glance both the current direction (newest data) and the recent pattern\n//   (where the wind has been coming from). Bigger time ranges turn this into\n//   a climatology view of prevailing winds.\n//\n// PLUGIN\n//   Operato Windrose -- consumes one query returning a table with three\n//   columns: _time, wind_speed, wind_direction. The plugin builds the polar\n//   histogram client-side from those values.\n//\n//   IMPORTANT: the column rename targets MUST be wind_speed and wind_direction.\n//   The plugin appears to rely on these specific default names for its\n//   bucketing path. Renaming to friendlier names (e.g. \"Speed (mph)\") causes\n//   the chart to render with NaN% in every cell, even when speedField and\n//   directionField options are explicitly bound. This was learned the hard\n//   way -- do not change.\n//\n// ENTITIES\n//   tempest_wind_speed     -- raw, 2.4s resolution, mph\n//   tempest_wind_direction -- raw, 2.6s resolution, degrees\n//   Raw entities are used (rather than the _average variants at 60s) so the\n//   rose has more samples to bin -- ~25x more data points per minute.\n//\n// QUERY SHAPE\n//   Pull both entities, align them to v.windowPeriod so the speed and\n//   direction at the same timestamp are paired, then keep+pivot to a row-per-\n//   timestamp table with wind_speed and wind_direction columns.\n//\n// HONORS DASHBOARD TIME PICKER\n//   Unlike the four stat tiles, this panel uses v.timeRangeStart so the user\n//   can flip between \"last 30 min\" (current weather), \"last 24h\" (todays\n//   pattern), and \"last 30d\" (climatology) without touching the panel query.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Operato Windrose (operato-windrose-panel)\n//   speedField     : \"wind_speed\"\n//   directionField : \"wind_direction\"\n//   windSpeedUnit  : \"mph\"\n//   speedBuckets   : [5, 10, 20, 30]  (5 buckets: 0-5, 5-10, 10-20, 20-30, 30+)\n//   petalsPer90Deg : 3                 (12 petals total)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_speed\"\n     or r[\"entity_id\"] == \"tempest_wind_direction\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n\n  // keep keeps the group key clean for the plugins downstream lookup; using\n  // drop+group can leave the data frame in a state where the plugin labels\n  // the fields differently and the bucketing math collapses to NaN.\n  |> keep(columns: [\"_time\", \"entity_id\", \"_value\"])\n\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n\n  // Column names are mandated by the plugin -- see header.\n  |> rename(columns: {\n      \"tempest_wind_speed\": \"wind_speed\",\n      \"tempest_wind_direction\": \"wind_direction\",\n    })\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Rose",
+      "type": "operato-windrose-panel"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Wind speed plus gust ceiling and lull floor over the dashboard time range. Distance between gust and lull reads as turbulence. Threshold lines drawn at 10/20/30 mph.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "orange",
+                "value": 20
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          },
+          "unit": "velocitymph"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gust"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lull"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Wind -- Speed Envelope (Speed + Gust + Lull over Time)\n// Category: Retrospective / context for the four glanceable stats\n// =============================================================================\n// PURPOSE\n//   Time series showing wind speed alongside the gust ceiling and lull floor.\n//   The vertical distance between gust and lull at any moment reveals the\n//   turbulence character of that period. Spans the dashboard time picker so\n//   it doubles as a \"what has the wind been doing\" review panel.\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   tempest_wind_speed has 2.4-second resolution -- without smoothing, the\n//   line is a chaotic mess. Even small smoothing (n=5) settles it without\n//   hiding real gust character. Gust and lull are already 1-min rolled so\n//   they do not need much.\n//\n// ENTITIES\n//   tempest_wind_speed       -- raw, 2.4s resolution, mph\n//   tempest_wind_gust        -- 1-min max, mph\n//   tempest_wind_lull        -- 1-min min, mph\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : velocity / miles per hour (mph)\n//   Line styling   :\n//     \"Wind speed\"  -> main line, line width 2, fill opacity 10\n//     \"Gust\"        -> dashed line on top, line width 1, no fill\n//     \"Lull\"        -> dashed line below, line width 1, no fill\n//   Thresholds     : overlay at 10 (yellow), 20 (orange), 30 (red) -- lines, no fill\n//   Legend         : visible, bottom\n//   Connect null   : Always\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\n// smooth_n is intentionally small because tempest_wind_speed has a 2.4-second\n// cadence: very mild smoothing settles the chaos without hiding gust character.\nsmooth_n = 5\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\n// Buffers so the moving average is seeded before the visible window begins.\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_speed\"\n     or r[\"entity_id\"] == \"tempest_wind_gust\"\n     or r[\"entity_id\"] == \"tempest_wind_lull\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n\n  // Per-entity smoothing -- each series gets the same smooth_n.\n  |> movingAverage(n: smooth_n)\n\n  // Crop back to the dashboards visible range.\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  // Shape and rename for human-readable legend / tooltip.\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {\n      tempest_wind_speed: \"Wind speed\",\n      tempest_wind_gust: \"Gust\",\n      tempest_wind_lull: \"Lull\",\n    })\n\n  |> yield(name: \"Wind Envelope\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Wind Envelope",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": [
+    "weather",
+    "wind",
+    "library",
+    "glanceable"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Wind",
+  "uid": "wind-glanceable-v1",
+  "version": 1,
+  "weekStart": ""
+}

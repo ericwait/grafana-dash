@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable -- 1-min max gust from tempest_wind_gust. Thresholds shifted higher than the speed tile because gusts naturally exceed the mean. Red at >40 mph = damaging.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Wind Gust",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 15
+          },
+          {
+            "color": "orange",
+            "value": 25
+          },
+          {
+            "color": "red",
+            "value": 40
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 8,
+    "y": 0
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Wind -- Current Gust\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show the maximum gust observed in the last minute. Together with the\n//   average speed and the gust spread, this answers \"is the wind dangerous\n//   right now?\" High gusts threaten outdoor structures and activities even\n//   when the average speed looks mild.\n//\n// ENTITY\n//   tempest_wind_gust -- 1-minute maximum from local Tempest UDP.\n//   Unit: mph. Resolution ~60s.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   \"Right now\" stat. See notes in 01_wind_speed.flux.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- gust thresholds shifted higher than\n//   the average-speed thresholds because gusts naturally exceed the mean):\n//     green  : -Infinity   (< 15 mph)\n//     yellow : 15          (15-25 mph)\n//     orange : 25          (25-40 mph)\n//     red    : 40          (> 40 mph -- damaging gusts)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_wind_gust\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_wind_gust: \"Gust (mph)\"})\n\n  |> yield(name: \"Wind Gust\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Wind Gust",
+  "type": "stat"
+}

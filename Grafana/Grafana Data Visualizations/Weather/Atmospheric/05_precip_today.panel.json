@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Total precipitation since midnight today, converted from mm to inches inside the Flux query.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 2,
+      "displayName": "Rain Today",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 0.1
+          },
+          {
+            "color": "orange",
+            "value": 0.5
+          },
+          {
+            "color": "red",
+            "value": 1.0
+          }
+        ]
+      },
+      "unit": "lengthin"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 4
+  },
+  "id": 5,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Today\n// Category: Retrospective (running daily total)\n// =============================================================================\n// PURPOSE\n//   Total precipitation accumulated since midnight today. Updates throughout\n//   the day -- effectively a \"rain so far today\" running counter.\n//\n// NEW PATTERN: UNIT CONVERSION IN FLUX\n//   cobham_ln_precipitation_today is stored in millimeters. The project unit\n//   for precipitation is inches. We convert via map() inside Flux so the\n//   panel displays inches without needing Grafana-side conversion.\n//\n//     mm * 0.0393701 = inches\n//     (equivalently mm / 25.4 = inches)\n//\n//   The conversion factor is hardcoded; if we ever switch the project unit\n//   away from inches, update this map step and the unit code in the panel.\n//\n// ENTITY\n//   cobham_ln_precipitation_today (mm, ~17 min resolution from cloud API).\n//   Resets to 0 at midnight local time. No tempest_* equivalent; this is\n//   the canonical \"daily total\" entity.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : length / inches (lengthin)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more rain = noteworthy):\n//     green  : -Infinity   (dry day)\n//     yellow : 0.1         (light rain day)\n//     orange : 0.5         (notable rain)\n//     red    : 1.0         (heavy/significant rainfall day)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_today\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Convert mm to inches in-place.\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 0.0393701}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_today: \"Today (in)\"})\n\n  |> yield(name: \"Precipitation Today\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Rain Today",
+  "type": "stat"
+}

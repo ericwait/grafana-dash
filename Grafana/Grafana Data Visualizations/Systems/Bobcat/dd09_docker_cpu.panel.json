@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Per-container usage_percent over time, one line per container (InfluxDB, Grafana, Immich, ...). Docker-native normalized figure, already scaled across host cores.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 75.0
+          },
+          {
+            "color": "red",
+            "value": 90.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 20
+  },
+  "id": 9,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Docker container CPU %\n// Category: Retrospective (bespoke -- Docker host)\n// =============================================================================\n// PURPOSE\n//   Per-container CPU usage % over time, one line per container\n//   (InfluxDB, Grafana, Immich, ...). usage_percent is the Docker-native\n//   normalized figure (already scaled across host cores). Grouping by\n//   container_name draws every container without naming them, so new\n//   containers appear automatically.\n//\n// ENTITY\n//   bucket=systems, _measurement=docker_container_cpu,\n//   _field=usage_percent, machine=bobcat; tag container_name\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"docker_container_cpu\")\n  |> filter(fn: (r) => r._field == \"usage_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"container_name\"])\n  |> rename(columns: {container_name: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Container CPU\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Docker container CPU %",
+  "type": "timeseries"
+}

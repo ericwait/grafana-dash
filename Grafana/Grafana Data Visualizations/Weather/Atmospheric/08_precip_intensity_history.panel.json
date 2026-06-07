@@ -1,0 +1,85 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Smoothed precipitation intensity across the dashboard time range. Threshold lines at 0.1 and 0.4 in/h.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 20,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 0.1
+          },
+          {
+            "color": "red",
+            "value": 0.4
+          }
+        ]
+      },
+      "unit": "short"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+  },
+  "id": 8,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Intensity History\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Smoothed precipitation intensity across the dashboard time range. Tells\n//   the rain story: when it started, peak intensity, when it stopped. Pairs\n//   with the pressure history panel for a complete storm-watch narrative\n//   (falling pressure -> rising intensity is the canonical sequence).\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   Light smoothing (n=3) -- precipitation intensity is naturally bursty,\n//   so aggressive smoothing would hide real rain events. Lower than the\n//   pressure history smoothing (n=5).\n//\n// ENTITY\n//   tempest_precipitation_intensity (in/h, ~12 min resolution).\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : short with \"in/h\" suffix, or custom unit\n//   Line width     : 2\n//   Fill opacity   : 20 (the area-under-curve reads as \"amount of rain\")\n//   Gradient mode  : opacity\n//   Connect nulls  : Always (treat gaps as zero rain)\n//   Thresholds     : overlay lines at 0.1 (yellow) and 0.4 (red) for\n//                    moderate / heavy rain reference.\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\nsmooth_n = 3\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 5m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_precipitation_intensity\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_precipitation_intensity: \"Intensity (in/h)\"})\n\n  |> yield(name: \"Precipitation Intensity History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Rain Intensity History",
+  "type": "timeseries"
+}

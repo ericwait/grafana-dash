@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current mem used_percent on macOS. File cache counts as used, so high values are normal; the swap tile to the right is the real pressure signal.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Memory",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 0
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Memory % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current memory usage % on bobcat. inputs.mem on macOS emits\n//   used_percent directly (file cache counts as used, so high is normal).\n//\n// ENTITY\n//   bucket=systems, _measurement=mem, _field=used_percent, machine=bobcat\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Memory\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Memory",
+  "type": "stat"
+}

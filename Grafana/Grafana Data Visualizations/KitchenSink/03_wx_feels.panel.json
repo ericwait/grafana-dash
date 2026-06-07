@@ -1,0 +1,79 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Apparent temperature (Tempest feels_like).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Feels Like",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          },
+          {
+            "color": "green",
+            "value": 45.0
+          },
+          {
+            "color": "yellow",
+            "value": 80.0
+          },
+          {
+            "color": "orange",
+            "value": 90.0
+          },
+          {
+            "color": "red",
+            "value": 100.0
+          }
+        ]
+      },
+      "unit": "fahrenheit"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 3,
+    "y": 2
+  },
+  "id": 3,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink now-tile: Feels Like\nfrom(bucket: \"homeassistant\")\n  |> range(start: -15m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_feels_like\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Feels Like\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Feels Like",
+  "type": "stat"
+}

@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Overall Synology system status (synoSystemStatus): 1 = Normal, 2 = Failed. Mapped to OK / Failed and colored green / red.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "System status",
+      "mappings": [
+        {
+          "type": "value",
+          "options": {
+            "1": {
+              "text": "OK",
+              "index": 0
+            },
+            "2": {
+              "text": "Failed",
+              "index": 1
+            },
+            "11": {
+              "text": "Degraded",
+              "index": 2
+            },
+            "12": {
+              "text": "Crashed",
+              "index": 3
+            }
+          }
+        }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "red",
+            "value": 1.5
+          }
+        ]
+      },
+      "unit": "none"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 0
+  },
+  "id": 4,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- System status (now)\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Overall Synology system status (synoSystemStatus): 1 = Normal, 2 =\n//   Failed. The panel maps the raw integer to OK / Failed text and colors\n//   green / red via thresholds (anything above 1 is red).\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_status, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"System status\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "System status",
+  "type": "stat"
+}

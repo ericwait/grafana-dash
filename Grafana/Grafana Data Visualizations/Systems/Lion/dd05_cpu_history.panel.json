@@ -1,0 +1,91 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "cpu-total usage split into User / System / Idle over the time range, so a busy box reads as userland-hot vs kernel/IO-hot.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 10,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 75.0
+          },
+          {
+            "color": "red",
+            "value": 90.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 4
+  },
+  "id": 5,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lion Drill-down -- CPU breakdown history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   cpu-total usage split into User / System over the time range, so a busy\n//   box reads as userland-hot vs kernel/IO-hot. Idle is omitted -- it is\n//   just 100 - user - system and only clutters the panel. Each mode renamed\n//   to a friendly legend label.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, machine=lion, cpu=cpu-total\n//   fields: usage_user, usage_system\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n\nuser = base\n  |> filter(fn: (r) => r._field == \"usage_user\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"User\")\n\nsystem = base\n  |> filter(fn: (r) => r._field == \"usage_system\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"System\")\n\nunion(tables: [user, system])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"CPU breakdown\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "CPU breakdown history",
+  "type": "timeseries"
+}

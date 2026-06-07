@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Minutes of rain today, converted to seconds in Flux so Grafanas duration unit auto-formats to Xh Ym.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Rain Duration",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 1800
+          },
+          {
+            "color": "orange",
+            "value": 7200
+          },
+          {
+            "color": "red",
+            "value": 21600
+          }
+        ]
+      },
+      "unit": "s"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 4
+  },
+  "id": 7,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Rain Duration Today\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   How many minutes it has rained today. Distinguishes \"0.3 inches in a\n//   30-minute downpour\" from \"0.3 inches over 8 hours of drizzle\" -- the same\n//   total can mean very different weather. Pairs with the daily-total stat.\n//\n// ENTITY\n//   cobham_ln_precipitation_duration_today (minutes) -- resets to 0 at\n//   midnight local time. ~67 min resolution.\n//\n// UNIT HANDLING\n//   Stored in minutes. We multiply by 60 in Flux to get seconds so Grafanas\n//   built-in \"seconds (s)\" unit auto-formats nicely as \"Xh Ym\" or \"Xm\".\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : Time / seconds (s)   -- Grafana auto-formats to m/h\n//   Decimals       : 0\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more rain time = more notable):\n//     green  : -Infinity   (no rain time today)\n//     yellow : 1800        (30 minutes)\n//     orange : 7200        (2 hours)\n//     red    : 21600       (6 hours)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_duration_today\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Convert minutes to seconds for Grafana duration formatting.\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 60.0}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_duration_today: \"Rain Duration\"})\n\n  |> yield(name: \"Rain Duration Today\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Rain Duration",
+  "type": "stat"
+}

@@ -1,0 +1,97 @@
+Listening on UDP 50222 for 3600s. Ctrl+C to stop early.
+
+--- first rapid_wind from 192.168.0.8 ---
+{
+  "serial_number": "ST-00183517",
+  "type": "rapid_wind",
+  "hub_sn": "HB-00183621",
+  "ob": [
+    1779044703,
+    1.55,
+    116
+  ]
+}
+
+--- first device_status from 192.168.0.8 ---
+{
+  "serial_number": "ST-00183517",
+  "type": "device_status",
+  "hub_sn": "HB-00183621",
+  "timestamp": 1779044704,
+  "uptime": 29048938,
+  "voltage": 2.648,
+  "firmware_revision": 179,
+  "rssi": -48,
+  "hub_rssi": -51,
+  "sensor_status": 0,
+  "debug": 1
+}
+
+--- first hub_status from 192.168.0.8 ---
+{
+  "serial_number": "HB-00183621",
+  "type": "hub_status",
+  "firmware_revision": "329",
+  "uptime": 7140830,
+  "rssi": -58,
+  "timestamp": 1779044709,
+  "reset_flags": "POR",
+  "seq": 357221,
+  "radio_stats": [
+    28,
+    1,
+    0,
+    2,
+    34939
+  ],
+  "mqtt_stats": [
+    3967,
+    2316
+  ],
+  "freq": 902000000,
+  "hw_version": 2,
+  "hardware_id": 2,
+  "cellular_status": -1,
+  "cell_rssi": -1
+}
+
+--- first obs_st from 192.168.0.8 ---
+{
+  "serial_number": "ST-00183517",
+  "type": "obs_st",
+  "hub_sn": "HB-00183621",
+  "obs": [
+    [
+      1779044764,
+      0.87,
+      2.04,
+      4.21,
+      90,
+      3,
+      973.95,
+      14.71,
+      99.0,
+      10432,
+      0.62,
+      87,
+      0.018802,
+      1,
+      0,
+      0,
+      2.648,
+      1
+    ]
+  ],
+  "firmware_revision": 179
+}
+
+
+=== Message type summary ===
+  rapid_wind       827
+  hub_status       125
+  device_status    43
+  obs_st           40
+
+No evt_strike during this window. That's expected outside of
+storms — it does NOT mean your hub can't emit them. Re-run during
+active lightning to confirm the per-strike payload format.

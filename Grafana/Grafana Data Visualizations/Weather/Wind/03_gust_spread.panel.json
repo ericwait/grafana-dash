@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable -- gust minus lull over the last minute. Indicates turbulence: low = steady wind, high = unpredictable gusts.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Gust Spread",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 5
+          },
+          {
+            "color": "orange",
+            "value": 10
+          },
+          {
+            "color": "red",
+            "value": 20
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 16,
+    "y": 0
+  },
+  "id": 3,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Wind -- Gust Spread (Turbulence Indicator)\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   The spread between gust and lull (max - min) over the last minute. A small\n//   spread means steady wind; a large spread means turbulent, hard-to-predict\n//   gusts. Useful for activities sensitive to gust variability (sailing,\n//   flying, anything with a kite or canopy).\n//\n//   Formula:\n//     spread = gust - lull\n//\n// WHY REDUCE INSTEAD OF JOIN/PIVOT\n//   The two source entities are different series; their last() records carry\n//   different _time values, which makes pivot-on-_time produce two rows with\n//   nulls. Reduce collapses them into one record cleanly. Same pattern as the\n//   lightning trend panel.\n//\n// ENTITIES\n//   tempest_wind_gust  -- 1-min max\n//   tempest_wind_lull  -- 1-min min\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / miles per hour (mph)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- larger spread = more turbulent):\n//     green  : -Infinity   (steady, < 5 mph spread)\n//     yellow : 5           (light gusts, 5-10 mph)\n//     orange : 10          (gusty, 10-20 mph)\n//     red    : 20          (turbulent, > 20 mph spread)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_gust\"\n     or r[\"entity_id\"] == \"tempest_wind_lull\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Collapse the two single-row series into one record via reduce.\n  |> group()\n  |> reduce(\n      identity: {gust: 0.0, lull: 0.0},\n      fn: (r, accumulator) => ({\n          gust:\n            if r.entity_id == \"tempest_wind_gust\"\n              then float(v: r._value)\n              else accumulator.gust,\n          lull:\n            if r.entity_id == \"tempest_wind_lull\"\n              then float(v: r._value)\n              else accumulator.lull,\n      })\n  )\n\n  // Compute the spread (mph).\n  |> map(fn: (r) => ({_time: now(), _value: r.gust - r.lull}))\n\n  |> rename(columns: {_value: \"Gust Spread (mph)\"})\n  |> yield(name: \"Wind Gust Spread\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Gust Spread",
+  "type": "stat"
+}

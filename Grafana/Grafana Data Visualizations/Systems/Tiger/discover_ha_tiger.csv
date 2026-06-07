@@ -1,0 +1,301 @@
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,0,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:58:27.047864Z,measurement,state_class_str,%,sensor,system_monitor_memory_usage,System Monitor Memory usage,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,1,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:58:27.047864Z,32.3,value,%,sensor,system_monitor_memory_usage,System Monitor Memory usage,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,2,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.159036Z,Data provided by Synology,attribution_str,%,sensor,tiger_cpu_utilization_other,tiger CPU utilization (other),HA
+,,3,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.159036Z,measurement,state_class_str,%,sensor,tiger_cpu_utilization_other,tiger CPU utilization (other),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,4,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.159036Z,2,value,%,sensor,tiger_cpu_utilization_other,tiger CPU utilization (other),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,5,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.199545Z,Data provided by Synology,attribution_str,%,sensor,tiger_cpu_utilization_system,tiger CPU utilization (system),HA
+,,6,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.199545Z,measurement,state_class_str,%,sensor,tiger_cpu_utilization_system,tiger CPU utilization (system),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,7,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.199545Z,7,value,%,sensor,tiger_cpu_utilization_system,tiger CPU utilization (system),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,8,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.19994Z,Data provided by Synology,attribution_str,%,sensor,tiger_cpu_utilization_total,tiger CPU utilization (total),HA
+,,9,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.19994Z,measurement,state_class_str,%,sensor,tiger_cpu_utilization_total,tiger CPU utilization (total),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,10,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.19994Z,9,value,%,sensor,tiger_cpu_utilization_total,tiger CPU utilization (total),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,11,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.443212Z,Data provided by Synology,attribution_str,%,sensor,tiger_cpu_utilization_user,tiger CPU utilization (user),HA
+,,12,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.443212Z,measurement,state_class_str,%,sensor,tiger_cpu_utilization_user,tiger CPU utilization (user),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,13,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.443212Z,0,value,%,sensor,tiger_cpu_utilization_user,tiger CPU utilization (user),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,14,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200477Z,Data provided by Synology,attribution_str,MB,sensor,tiger_memory_available_real,tiger Memory available (real),HA
+,,15,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200477Z,data_size,device_class_str,MB,sensor,tiger_memory_available_real,tiger Memory available (real),HA
+,,16,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200477Z,measurement,state_class_str,MB,sensor,tiger_memory_available_real,tiger Memory available (real),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,17,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200477Z,169.730048,value,MB,sensor,tiger_memory_available_real,tiger Memory available (real),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,18,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200418Z,Data provided by Synology,attribution_str,MB,sensor,tiger_memory_available_swap,tiger Memory available (swap),HA
+,,19,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200418Z,data_size,device_class_str,MB,sensor,tiger_memory_available_swap,tiger Memory available (swap),HA
+,,20,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200418Z,measurement,state_class_str,MB,sensor,tiger_memory_available_swap,tiger Memory available (swap),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,21,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200418Z,10618.597376,value,MB,sensor,tiger_memory_available_swap,tiger Memory available (swap),HA
+,,22,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.207014Z,4.32,value,Mbit/s,sensor,tiger_network_read,tiger Network Read,HA
+,,23,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.206114Z,758.11,value,Mbit/s,sensor,tiger_network_write,tiger Network  Write,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,24,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:59:12.046789Z,data_size,device_class_str,MiB,sensor,system_monitor_memory_free,System Monitor Memory free,HA
+,,25,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:59:12.046789Z,measurement,state_class_str,MiB,sensor,system_monitor_memory_free,System Monitor Memory free,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,26,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:59:12.046789Z,4003.3,value,MiB,sensor,system_monitor_memory_free,System Monitor Memory free,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,27,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201095Z,Data provided by Synology,attribution_str,TB,sensor,tiger_volume_1_used_space,tiger (Volume 1) Used space,HA
+,,28,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201095Z,data_size,device_class_str,TB,sensor,tiger_volume_1_used_space,tiger (Volume 1) Used space,HA
+,,29,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201095Z,measurement,state_class_str,TB,sensor,tiger_volume_1_used_space,tiger (Volume 1) Used space,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,30,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201095Z,39.908372041728,value,TB,sensor,tiger_volume_1_used_space,tiger (Volume 1) Used space,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,31,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200973Z,Data provided by Synology,attribution_str,kB/s,sensor,tiger_download_throughput,tiger Download throughput,HA
+,,32,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200973Z,data_rate,device_class_str,kB/s,sensor,tiger_download_throughput,tiger Download throughput,HA
+,,33,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200973Z,measurement,state_class_str,kB/s,sensor,tiger_download_throughput,tiger Download throughput,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,34,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200973Z,540.013,value,kB/s,sensor,tiger_download_throughput,tiger Download throughput,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,35,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200847Z,Data provided by Synology,attribution_str,kB/s,sensor,tiger_upload_throughput,tiger Upload throughput,HA
+,,36,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200847Z,data_rate,device_class_str,kB/s,sensor,tiger_upload_throughput,tiger Upload throughput,HA
+,,37,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200847Z,measurement,state_class_str,kB/s,sensor,tiger_upload_throughput,tiger Upload throughput,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,38,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.200847Z,94763.563,value,kB/s,sensor,tiger_upload_throughput,tiger Upload throughput,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,39,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.20029Z,Data provided by Synology,attribution_str,load,sensor,tiger_cpu_load_average_15_min,tiger CPU load average (15 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,40,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.20029Z,0.3,value,load,sensor,tiger_cpu_load_average_15_min,tiger CPU load average (15 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,41,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.20012Z,Data provided by Synology,attribution_str,load,sensor,tiger_cpu_load_average_1_min,tiger CPU load average (1 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,42,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.20012Z,0.25,value,load,sensor,tiger_cpu_load_average_1_min,tiger CPU load average (1 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,43,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.2002Z,Data provided by Synology,attribution_str,load,sensor,tiger_cpu_load_average_5_min,tiger CPU load average (5 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,44,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.2002Z,0.21,value,load,sensor,tiger_cpu_load_average_5_min,tiger CPU load average (5 min),HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,45,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.555076Z,Data provided by Synology,attribution_str,°F,sensor,tiger_drive_2_temperature,tiger (Drive 2) Temperature,HA
+,,46,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.555076Z,temperature,device_class_str,°F,sensor,tiger_drive_2_temperature,tiger (Drive 2) Temperature,HA
+,,47,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.555076Z,measurement,state_class_str,°F,sensor,tiger_drive_2_temperature,tiger (Drive 2) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,48,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.555076Z,87.8,value,°F,sensor,tiger_drive_2_temperature,tiger (Drive 2) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,49,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.162402Z,Data provided by Synology,attribution_str,°F,sensor,tiger_drive_3_temperature,tiger (Drive 3) Temperature,HA
+,,50,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.162402Z,temperature,device_class_str,°F,sensor,tiger_drive_3_temperature,tiger (Drive 3) Temperature,HA
+,,51,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.162402Z,measurement,state_class_str,°F,sensor,tiger_drive_3_temperature,tiger (Drive 3) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,52,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.162402Z,87.8,value,°F,sensor,tiger_drive_3_temperature,tiger (Drive 3) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,53,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.610446Z,Data provided by Synology,attribution_str,°F,sensor,tiger_drive_4_temperature,tiger (Drive 4) Temperature,HA
+,,54,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.610446Z,temperature,device_class_str,°F,sensor,tiger_drive_4_temperature,tiger (Drive 4) Temperature,HA
+,,55,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.610446Z,measurement,state_class_str,°F,sensor,tiger_drive_4_temperature,tiger (Drive 4) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,56,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:14:24.610446Z,87.8,value,°F,sensor,tiger_drive_4_temperature,tiger (Drive 4) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,57,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.16302Z,Data provided by Synology,attribution_str,°F,sensor,tiger_drive_7_temperature,tiger (Drive 7) Temperature,HA
+,,58,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.16302Z,temperature,device_class_str,°F,sensor,tiger_drive_7_temperature,tiger (Drive 7) Temperature,HA
+,,59,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.16302Z,measurement,state_class_str,°F,sensor,tiger_drive_7_temperature,tiger (Drive 7) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,60,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:29:25.16302Z,89.6,value,°F,sensor,tiger_drive_7_temperature,tiger (Drive 7) Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,string,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,61,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201979Z,Data provided by Synology,attribution_str,°F,sensor,tiger_temperature,tiger Temperature,HA
+,,62,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201979Z,temperature,device_class_str,°F,sensor,tiger_temperature,tiger Temperature,HA
+,,63,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201979Z,measurement,state_class_str,°F,sensor,tiger_temperature,tiger Temperature,HA
+
+#group,false,false,true,true,false,false,true,true,true,true,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,double,string,string,string,string,string,string
+#default,tiger_ha_entity_samples,,,,,,,,,,,
+,result,table,_start,_stop,_time,_value,_field,_measurement,domain,entity_id,friendly_name,source
+,,64,2026-05-25T23:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,2026-05-26T00:44:26.201979Z,100.4,value,°F,sensor,tiger_temperature,tiger Temperature,HA
+
+#group,false,false,true,true,false,true,true
+#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,long,string,string
+#default,tiger_ha_entity_counts,,,,,,
+,result,table,_start,_stop,points_24h,_measurement,entity_id
+,,0,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4504,%,system_monitor_memory_usage
+,,1,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,162,%,tiger_cpu_utilization_other
+,,2,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,105,%,tiger_cpu_utilization_system
+,,3,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,186,%,tiger_cpu_utilization_total
+,,4,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,96,%,tiger_cpu_utilization_user
+,,5,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,18,%,tiger_memory_usage_real
+,,6,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,%,tiger_volume_1_volume_used
+,,7,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,384,MB,tiger_memory_available_real
+,,8,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,268,MB,tiger_memory_available_swap
+,,9,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,8,MB,tiger_memory_size
+,,10,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,8,MB,tiger_memory_total_real
+,,11,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,8,MB,tiger_memory_total_swap
+,,12,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,78,Mbit/s,tiger_network_read
+,,13,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,48,Mbit/s,tiger_network_write
+,,14,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,16962,MiB,system_monitor_memory_free
+,,15,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,356,TB,tiger_volume_1_used_space
+,,16,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,384,kB/s,tiger_download_throughput
+,,17,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,384,kB/s,tiger_upload_throughput
+,,18,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,182,load,tiger_cpu_load_average_15_min
+,,19,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,184,load,tiger_cpu_load_average_1_min
+,,20,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,182,load,tiger_cpu_load_average_5_min
+,,21,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_1_status,tiger_drive_1_status
+,,22,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_2_status,tiger_drive_2_status
+,,23,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_3_status,tiger_drive_3_status
+,,24,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_4_status,tiger_drive_4_status
+,,25,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_5_status,tiger_drive_5_status
+,,26,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_6_status,tiger_drive_6_status
+,,27,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_7_status,tiger_drive_7_status
+,,28,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_drive_8_status,tiger_drive_8_status
+,,29,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,6,sensor.tiger_last_boot,tiger_last_boot
+,,30,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,4,sensor.tiger_volume_1_status,tiger_volume_1_status
+,,31,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,48,°F,tiger_drive_1_temperature
+,,32,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,64,°F,tiger_drive_2_temperature
+,,33,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,68,°F,tiger_drive_3_temperature
+,,34,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,68,°F,tiger_drive_4_temperature
+,,35,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,64,°F,tiger_drive_5_temperature
+,,36,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,56,°F,tiger_drive_6_temperature
+,,37,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,36,°F,tiger_drive_7_temperature
+,,38,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,48,°F,tiger_drive_8_temperature
+,,39,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,232,°F,tiger_temperature
+,,40,2026-05-25T00:59:26.748995317Z,2026-05-26T00:59:26.748995317Z,42,°F,tiger_volume_1_average_disk_temp
+

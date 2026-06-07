@@ -1,0 +1,1113 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFLUXDB",
+      "label": "InfluxDB",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "influxdb",
+      "pluginName": "InfluxDB"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.0"
+    },
+    {
+      "type": "datasource",
+      "id": "influxdb",
+      "name": "InfluxDB",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "text",
+      "name": "Text",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "bargauge",
+      "name": "Bar gauge",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Deep inspection of bobcat (Intel MacBook, Docker + InfluxDB + Grafana + HAOS host). Core section: CPU / memory / swap / ping stats, CPU and memory history, disk capacity by mount, per-NIC throughput. Bespoke section: per-container CPU and memory, SMART drive temperatures, and Apple SMC sensor temperatures.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Back to Fleet",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/systems-fleet-v1"
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "description": "",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "options": {
+        "mode": "markdown",
+        "content": "# BOBCAT\n\nIntel MacBook - Docker / InfluxDB / Grafana / HAOS host",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current cpu-total usage_active on bobcat (Intel Mac, Docker + InfluxDB + Grafana + HAOS host). Sustained >75% usually means Immich AI indexing or the HAOS VM is hot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "CPU",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50.0
+              },
+              {
+                "color": "orange",
+                "value": 75.0
+              },
+              {
+                "color": "red",
+                "value": 90.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 3
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- CPU % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current CPU usage % on bobcat. inputs.cpu emits per-CPU plus a\n//   cpu-total row; we keep the total only.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, _field=usage_active,\n//   machine=bobcat, cpu=cpu-total\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_active\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"CPU\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current mem used_percent on macOS. File cache counts as used, so high values are normal; the swap tile to the right is the real pressure signal.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Memory",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 3
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Memory % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current memory usage % on bobcat. inputs.mem on macOS emits\n//   used_percent directly (file cache counts as used, so high is normal).\n//\n// ENTITY\n//   bucket=systems, _measurement=mem, _field=used_percent, machine=bobcat\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Memory\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current swap used_percent. Unlike file-cache-inflated RAM%, active swap means the working set exceeds physical RAM -- anything sustained above a few percent is genuine pressure.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Swap",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 5.0
+              },
+              {
+                "color": "orange",
+                "value": 25.0
+              },
+              {
+                "color": "red",
+                "value": 50.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 3
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Swap used % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current swap utilization on bobcat. Unlike file-cache-inflated RAM%,\n//   active swap is a genuine memory-pressure signal -- anything sustained\n//   above a few percent means the working set exceeds physical RAM.\n//\n// ENTITY\n//   bucket=systems, _measurement=swap, _field=used_percent, machine=bobcat\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"swap\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Swap\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Swap",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current ICMP round-trip latency from the 10 Gbit NIC to Google DNS (inputs.ping, count=1). A spike or null flags upstream connectivity trouble distinct from a busy host.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Ping 8.8.8.8",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 20.0
+              },
+              {
+                "color": "orange",
+                "value": 50.0
+              },
+              {
+                "color": "red",
+                "value": 100.0
+              }
+            ]
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 3
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Ping latency to 8.8.8.8 (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current round-trip latency from the 10 Gbit NIC to Google DNS.\n//   inputs.ping runs count=1 every interval; average_response_ms is the\n//   single-sample RTT. A sudden climb (or null, see packet loss panel)\n//   flags upstream connectivity trouble distinct from a busy host.\n//\n// ENTITY\n//   bucket=systems, _measurement=ping, _field=average_response_ms,\n//   machine=bobcat\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\")\n  |> filter(fn: (r) => r._field == \"average_response_ms\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Ping\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Ping 8.8.8.8",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "cpu-total usage split into User / System / Idle over the time range, so a busy box reads as userland-hot vs kernel/IO-hot.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50.0
+              },
+              {
+                "color": "orange",
+                "value": 75.0
+              },
+              {
+                "color": "red",
+                "value": 90.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "id": 5,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- CPU breakdown history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   CPU usage % over the dashboard time range, split into user / system so\n//   a busy box can be read as \"userland hot\" vs \"kernel/IO hot\". Idle is\n//   omitted -- it is just 100 - user - system and only clutters the panel.\n//   cpu-total row only; each mode renamed to a friendly legend label.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, machine=bobcat, cpu=cpu-total\n//   fields: usage_user, usage_system\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n\nuser = base\n  |> filter(fn: (r) => r._field == \"usage_user\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"User\")\n\nsystem = base\n  |> filter(fn: (r) => r._field == \"usage_system\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"System\")\n\nunion(tables: [user, system])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"CPU breakdown\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU breakdown history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "RAM used % and swap used % on one axis. Watch whether swap climbs alongside RAM -- that is the genuine memory-pressure signal on macOS.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "id": 6,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Memory & swap history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   RAM used % and swap used % on one axis over the time range. RAM% on\n//   macOS rides high (file cache); the value to watch is whether swap\n//   climbs alongside it -- that is the genuine pressure signal.\n//\n// ENTITY\n//   bucket=systems, machine=bobcat\n//   mem.used_percent, swap.used_percent\n// =============================================================================\n\nram = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"RAM used\")\n\nswap = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"swap\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Swap used\")\n\nunion(tables: [ram, swap])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Memory history\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory & swap history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current used % for every mounted volume on bobcat (/, /Volumes/nvmeStick, /Volumes/Drobo, ...). One bar per mount, labeled by path; new mounts appear automatically.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 15
+      },
+      "id": 7,
+      "options": {
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Disk capacity by mount\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current used % for every mounted volume on bobcat, one bar per mount.\n//   inputs.disk emits one series per path. macOS floods this with ~180\n//   Time Machine snapshot mounts (/Volumes/.timemachine/.../*.backup) and\n//   synthetic firmlinks (/System/Volumes/*), so we scope to the real\n//   volumes: the root \"/\" plus any single-segment /Volumes/<name> that is\n//   not hidden (no leading dot) and has no deeper path. The path tag\n//   becomes the bar label, so new real volumes appear automatically.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent, machine=bobcat\n//   tag path (one series per mount)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/\" or r.path =~ /^\\/Volumes\\/[^\\/.][^\\/]*$/)\n  |> last()\n  |> keep(columns: [\"_value\", \"path\"])\n  |> rename(columns: {path: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Disk capacity\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Disk capacity by mount",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "rx + tx bytes/sec per physical interface (en*), one line each, so the 10 Gbit NIC is separable from the others. Computed via derivative() over the cumulative byte counters.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 15
+      },
+      "id": 8,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Network throughput per interface\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   rx + tx bytes/sec for each physical interface on bobcat, one line per\n//   interface. inputs.net is filtered to en* on bobcat, so this surfaces\n//   the 10 Gbit NIC plus any other en* devices separately rather than\n//   summing them. Computed from the cumulative bytes_recv/bytes_sent\n//   counters via derivative().\n//\n// ENTITY\n//   bucket=systems, _measurement=net, machine=bobcat\n//   fields bytes_recv, bytes_sent; tag interface (one line per NIC)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"interface\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"interface\"])\n  |> rename(columns: {interface: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Network throughput\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Network throughput by interface",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Per-container usage_percent over time, one line per container (InfluxDB, Grafana, Immich, ...). Docker-native normalized figure, already scaled across host cores.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50.0
+              },
+              {
+                "color": "orange",
+                "value": 75.0
+              },
+              {
+                "color": "red",
+                "value": 90.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 9,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Docker container CPU %\n// Category: Retrospective (bespoke -- Docker host)\n// =============================================================================\n// PURPOSE\n//   Per-container CPU usage % over time, one line per container\n//   (InfluxDB, Grafana, Immich, ...). usage_percent is the Docker-native\n//   normalized figure (already scaled across host cores). Grouping by\n//   container_name draws every container without naming them, so new\n//   containers appear automatically.\n//\n// ENTITY\n//   bucket=systems, _measurement=docker_container_cpu,\n//   _field=usage_percent, machine=bobcat; tag container_name\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"docker_container_cpu\")\n  |> filter(fn: (r) => r._field == \"usage_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"container_name\"])\n  |> rename(columns: {container_name: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Container CPU\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Docker container CPU %",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Per-container resident memory in bytes over time, one line per container. Absolute bytes (not %) because container limits differ and many are unlimited.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 10,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Docker container memory\n// Category: Retrospective (bespoke -- Docker host)\n// =============================================================================\n// PURPOSE\n//   Per-container resident memory in bytes over time, one line per\n//   container. We plot absolute `usage` (bytes) rather than usage_percent\n//   because each container limit differs (and many are unlimited, where\n//   the percent is meaningless). Grafana auto-formats the bytes axis.\n//\n// ENTITY\n//   bucket=systems, _measurement=docker_container_mem, _field=usage,\n//   machine=bobcat; tag container_name\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"docker_container_mem\")\n  |> filter(fn: (r) => r._field == \"usage\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"container_name\"])\n  |> rename(columns: {container_name: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Container memory\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Docker container memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Per-drive temperature in deg C (inputs.smart), one line per device. Climbing temps under sustained IO are an early warning well before SMART throws an error.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50.0
+              },
+              {
+                "color": "orange",
+                "value": 65.0
+              },
+              {
+                "color": "red",
+                "value": 80.0
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "id": 11,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- SMART drive temperatures\n// Category: Retrospective (bespoke -- drive health)\n// =============================================================================\n// PURPOSE\n//   Per-drive temperature in deg C over time, one line per physical device\n//   (inputs.smart, one series per /dev/diskN). Climbing drive temps under\n//   sustained IO are an early warning well before SMART throws an error.\n//   Grouped by device so every drive smartctl can see is plotted.\n//\n// ENTITY\n//   bucket=systems, _measurement=smart_device, _field=temp_c,\n//   machine=bobcat; tag device (one line per drive)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"smart_device\")\n  |> filter(fn: (r) => r._field == \"temp_c\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r._value > 0)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"device\"])\n  |> rename(columns: {device: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Drive temperatures\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "SMART drive temperatures",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "On-die CPU and battery temperatures from the Apple SMC via the mac_temps.sh / iStats helper. The helper also publishes ~43 raw 4-char SMC keys (TC0P, TG0P, ...); those are cryptic and model-specific, so only the named sensors (cpu, battery) are plotted. Edit the sensor filter in dd12 to inspect a raw key.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50.0
+              },
+              {
+                "color": "orange",
+                "value": 65.0
+              },
+              {
+                "color": "red",
+                "value": 80.0
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "id": 12,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- CPU & battery temperature (SMC)\n// Category: Retrospective (bespoke -- Apple SMC)\n// =============================================================================\n// PURPOSE\n//   On-die CPU and battery temperatures from the Apple SMC via the\n//   mac_temps.sh / iStats helper. The helper also publishes ~43 raw\n//   4-character SMC keys (TC0P, TG0P, Th1H, ...) under group=temperature,\n//   but those are cryptic and model-specific; here we keep only the two\n//   human-meaningful named sensors (cpu, battery). To inspect a raw key,\n//   change the sensor filter below.\n//\n// ENTITY\n//   bucket=systems, _measurement=mac_smc, _field=value, machine=bobcat\n//   tags: group=temperature, sensor in {cpu, battery}\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mac_smc\")\n  |> filter(fn: (r) => r._field == \"value\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.group == \"temperature\")\n  |> filter(fn: (r) => r.sensor == \"cpu\" or r.sensor == \"battery\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"sensor\"])\n  |> rename(columns: {sensor: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"SMC temperatures\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU & battery temperature (SMC)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "systems",
+    "bobcat",
+    "drilldown"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Bobcat Drill-down",
+  "uid": "systems-bobcat-v1",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Smoothed barometric pressure across the dashboard time range. Pairs with the precipitation history below for the storm-watch narrative.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 4,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "inhg"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+  },
+  "id": 3,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- Pressure History\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Smoothed barometric pressure across the dashboard time range. Pairs with\n//   the current and 3h-trend stats above to show the storm-watch story across\n//   any user-chosen window. A 24h range typically shows the gentle diurnal\n//   oscillation; a 7d range shows the underlying high/low pressure systems.\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   Pressure data is naturally smooth; small smoothing (n=5) removes\n//   sensor noise without affecting the trend shape.\n//\n// ENTITY\n//   tempest_air_pressure (inHg, ~70s)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : pressure / inches of mercury (inhg)\n//   Line width     : 2\n//   Fill opacity   : 8\n//   Connect nulls  : Always\n//   Y-axis         : auto (range will naturally be tight; do not force a fixed\n//                    min/max because elevation shifts the absolute window).\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\nsmooth_n = 5\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_air_pressure: \"Pressure (inHg)\"})\n\n  |> yield(name: \"Pressure History\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Pressure History",
+  "type": "timeseries"
+}

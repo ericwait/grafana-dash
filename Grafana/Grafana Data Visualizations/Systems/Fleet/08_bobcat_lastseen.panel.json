@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Seconds since bobcat last wrote any internal_agent metric. Telegraf interval is 10s, so anything under ~30s is healthy. Spikes mean Telegraf is stuck or the machine is offline.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Bobcat Last Seen",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 30.0
+          },
+          {
+            "color": "orange",
+            "value": 120.0
+          },
+          {
+            "color": "red",
+            "value": 300.0
+          }
+        ]
+      },
+      "unit": "s"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 0,
+    "y": 14
+  },
+  "id": 8,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat Last Seen\n// Category: Liveness\n// =============================================================================\n// PURPOSE\n//   Seconds since bobcat last wrote any internal_agent metric. The\n//   Telegraf inputs.internal block emits internal_agent every collection\n//   interval (10s on bobcat), so a healthy bobcat reads <15s. Anything\n//   >60s suggests Telegraf is stuck or the box is offline.\n//\n// ENTITY\n//   bucket=systems, _measurement=internal_agent, machine=bobcat\n//   (we filter to internal_agent because it is the canonical liveness\n//    metric -- if Telegraf is running at all, this is being written)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : s (seconds; Grafana auto-formats >60s as \"1m\" etc.)\n//   Decimals       : 0\n//   Thresholds     : green / yellow >30 / orange >120 / red >300\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: -10m)\n  |> filter(fn: (r) => r._measurement == \"internal_agent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0,\n  }))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Bobcat Last Seen\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Bobcat Last Seen",
+  "type": "stat"
+}

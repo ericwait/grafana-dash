@@ -1,0 +1,78 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current relative humidity per room (+ outdoor).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          },
+          {
+            "color": "green",
+            "value": 30.0
+          },
+          {
+            "color": "yellow",
+            "value": 60.0
+          },
+          {
+            "color": "orange",
+            "value": 70.0
+          },
+          {
+            "color": "red",
+            "value": 80.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 5,
+    "w": 6,
+    "x": 0,
+    "y": 27
+  },
+  "id": 25,
+  "options": {
+    "displayMode": "lcd",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink: current indoor humidity per room (+ outdoor) for a bargauge\nbasement = from(bucket: \"homeassistant\")\n    |> range(start: -6h, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r[\"entity_id\"] == \"basement_humidity\")\n    |> filter(fn: (r) => r[\"_field\"] == \"value\")\n    |> last()\n    |> keep(columns: [\"_value\"])\n    |> set(key: \"_field\", value: \"Basement\")\nmain_hall = from(bucket: \"homeassistant\")\n    |> range(start: -6h, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r[\"entity_id\"] == \"main_hallway_humidity\")\n    |> filter(fn: (r) => r[\"_field\"] == \"value\")\n    |> last()\n    |> keep(columns: [\"_value\"])\n    |> set(key: \"_field\", value: \"Main Hall\")\nupstairs = from(bucket: \"homeassistant\")\n    |> range(start: -6h, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r[\"entity_id\"] == \"upstairs_hallway_humidity\")\n    |> filter(fn: (r) => r[\"_field\"] == \"value\")\n    |> last()\n    |> keep(columns: [\"_value\"])\n    |> set(key: \"_field\", value: \"Upstairs\")\noutdoor = from(bucket: \"homeassistant\")\n    |> range(start: -6h, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_humidity\")\n    |> filter(fn: (r) => r[\"_field\"] == \"value\")\n    |> last()\n    |> keep(columns: [\"_value\"])\n    |> set(key: \"_field\", value: \"Outdoor\")\nunion(tables: [basement, main_hall, upstairs, outdoor])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Indoor Humidity\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Indoor Humidity",
+  "type": "bargauge"
+}

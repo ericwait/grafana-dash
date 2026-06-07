@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "1 / 5 / 15-minute load average. On the 8-core DS1819+, sustained load above ~8 means the run queue (including disk IO wait) is saturated -- a better signal than CPU% alone.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 6,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 4.0
+          },
+          {
+            "color": "orange",
+            "value": 8.0
+          },
+          {
+            "color": "red",
+            "value": 16.0
+          }
+        ]
+      },
+      "unit": "none"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 12
+  },
+  "id": 7,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Load average\n// Category: Retrospective (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   1 / 5 / 15-minute load average over the time range (UCD-SNMP-MIB\n//   laLoad). On the 8-core DS1819+, sustained load above ~8 means the CPU\n//   run queue is saturated -- a better saturation signal than CPU% alone\n//   because it captures IO wait from the disk array.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, machine=tiger\n//   fields: load1, load5, load15\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n\nload1 = base\n  |> filter(fn: (r) => r._field == \"load1\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"1 min\")\n\nload5 = base\n  |> filter(fn: (r) => r._field == \"load5\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"5 min\")\n\nload15 = base\n  |> filter(fn: (r) => r._field == \"load15\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"15 min\")\n\nunion(tables: [load1, load5, load15])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Load average\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Load average",
+  "type": "timeseries"
+}

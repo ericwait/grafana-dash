@@ -1,0 +1,89 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "On-die CPU and battery temperatures from the Apple SMC via the mac_temps.sh / iStats helper. The helper also publishes ~43 raw 4-char SMC keys (TC0P, TG0P, ...); those are cryptic and model-specific, so only the named sensors (cpu, battery) are plotted. Edit the sensor filter in dd12 to inspect a raw key.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 65.0
+          },
+          {
+            "color": "red",
+            "value": 80.0
+          }
+        ]
+      },
+      "unit": "celsius"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 28
+  },
+  "id": 12,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- CPU & battery temperature (SMC)\n// Category: Retrospective (bespoke -- Apple SMC)\n// =============================================================================\n// PURPOSE\n//   On-die CPU and battery temperatures from the Apple SMC via the\n//   mac_temps.sh / iStats helper. The helper also publishes ~43 raw\n//   4-character SMC keys (TC0P, TG0P, Th1H, ...) under group=temperature,\n//   but those are cryptic and model-specific; here we keep only the two\n//   human-meaningful named sensors (cpu, battery). To inspect a raw key,\n//   change the sensor filter below.\n//\n// ENTITY\n//   bucket=systems, _measurement=mac_smc, _field=value, machine=bobcat\n//   tags: group=temperature, sensor in {cpu, battery}\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mac_smc\")\n  |> filter(fn: (r) => r._field == \"value\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.group == \"temperature\")\n  |> filter(fn: (r) => r.sensor == \"cpu\" or r.sensor == \"battery\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"sensor\"])\n  |> rename(columns: {sensor: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"SMC temperatures\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "CPU & battery temperature (SMC)",
+  "type": "timeseries"
+}

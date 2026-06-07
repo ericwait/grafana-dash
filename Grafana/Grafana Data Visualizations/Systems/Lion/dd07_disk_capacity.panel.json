@@ -1,0 +1,74 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current used % for each fixed drive on lion. Telegraf tags the mount as \"\\C:\" / \"\\D:\"; one bar per drive, labeled by path.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 12
+  },
+  "id": 7,
+  "options": {
+    "displayMode": "lcd",
+    "orientation": "horizontal",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lion Drill-down -- Disk capacity by drive\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current used % for each fixed drive on lion. Telegraf on Windows tags\n//   the mount as \"\\C:\" / \"\\D:\" (backslash + drive letter + colon). One bar\n//   per drive, labeled by path; new drives appear automatically.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent, machine=lion\n//   tag path (one series per drive)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> last()\n  |> keep(columns: [\"_value\", \"path\"])\n  |> rename(columns: {path: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Disk capacity\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Disk capacity by drive",
+  "type": "bargauge"
+}

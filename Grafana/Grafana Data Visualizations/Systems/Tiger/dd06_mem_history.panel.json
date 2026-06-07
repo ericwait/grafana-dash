@@ -1,0 +1,91 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Genuine memory usage % over the time range, using the same buffer/cache-excluding formula as the headline tile.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 10,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "min": 0,
+      "max": 100
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 4
+  },
+  "id": 6,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Memory history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Genuine memory usage % over the time range, using the same\n//   buffer/cache-excluding formula as the headline tile:\n//   (total - available - buffered - cached) / total. Pivoted per window so\n//   the four fields line up before the arithmetic.\n//\n// ENTITY\n//   bucket=systems, _measurement=mem, machine=tiger\n//   fields: total_kib, available_kib, buffered_kib, cached_kib\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) =>\n      r._field == \"total_kib\"\n      or r._field == \"available_kib\"\n      or r._field == \"buffered_kib\"\n      or r._field == \"cached_kib\"\n  )\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value:\n          (\n              float(v: r.total_kib)\n              - float(v: r.available_kib)\n              - float(v: r.buffered_kib)\n              - float(v: r.cached_kib)\n          )\n          / float(v: r.total_kib)\n          * 100.0,\n  }))\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Memory used\")\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Memory history\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Memory history",
+  "type": "timeseries"
+}

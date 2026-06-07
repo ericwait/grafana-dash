@@ -1,0 +1,83 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable safety stat -- seconds since the most recent strike (derived from cobham_ln_lightning_last_distance _time). Red <10 min, amber 10-30 min, green >=30 min (NOAA all-clear).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Time Since Last Strike",
+      "mappings": [
+        {
+          "type": "special",
+          "options": {
+            "match": "null",
+            "result": {
+              "text": "No recent strike",
+              "color": "text",
+              "index": 0
+            }
+          }
+        }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "red",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": 600
+          },
+          {
+            "color": "green",
+            "value": 1800
+          }
+        ]
+      },
+      "unit": "s"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 0
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lightning -- Time Since Last Strike\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show how long ago the most recent lightning strike was detected. Combined\n//   with the distance stat, this answers \"is this an active threat?\" The\n//   30-minute mark is the canonical NOAA \"all-clear\" boundary.\n//\n// IMPLEMENTATION NOTE\n//   Rather than parse the `cobham_ln_lightning_last_strike` timestamp entity\n//   (whose _value shape in InfluxDB is unverified -- likely an ISO string), we\n//   use the _time of the most recent record from cobham_ln_lightning_last_distance\n//   as a proxy. Every strike updates the distance entity, so its newest _time\n//   = time of last strike. This avoids timestamp-string parsing entirely.\n//\n//   Caveat: the cloud API publishes strike updates with some lag versus the\n//   local UDP feed, so \"Time Since Last Strike\" reads roughly the API push\n//   delay (typically < 1 min, possibly more) high compared to reality.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   \"Right now\" stat -- see notes in 01_distance_to_last_strike.flux.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : Time / seconds (s)   -- Grafana will auto-format to m/h\n//   Decimals       : 0\n//   Color mode     : Background\n//   Graph mode     : None\n//   Text mode      : Value and name\n//   Thresholds (Absolute, ascending -- LONGER since last strike = SAFER):\n//     red    : -Infinity   (just struck, < 600 s = 10 min)\n//     orange : 600         (10-30 min)\n//     green  : 1800        (> 30 min, all-clear per NOAA)\n//   Value mappings:\n//     null / no data -> \"No recent strike\"\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -7d, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_lightning_last_distance\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Ungroup BEFORE map so the new record shape ({_time, _value}) is allowed\n  // -- map cannot drop columns that are part of a non-empty group key.\n  |> group()\n\n  // Convert \"time of last strike record\" -> \"seconds since that record\"\n  // int(v: <time>) returns nanoseconds since epoch.\n  |> map(fn: (r) => ({\n      _time: now(),\n      _value: float(v: int(v: now()) - int(v: r._time)) / 1000000000.0\n    }))\n\n  |> rename(columns: {_value: \"Seconds Since Last Strike\"})\n  |> yield(name: \"Time Since Last Strike\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Time Since Last Strike",
+  "type": "stat"
+}

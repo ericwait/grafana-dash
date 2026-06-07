@@ -1,0 +1,82 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Alienware x17 R1 (Windows 11). Reports via Telegraf inputs.cpu. Steady highs are normal during ML inference / Steam play; sustained spikes warrant a look at LHM thermals.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Lion CPU",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 75.0
+          },
+          {
+            "color": "red",
+            "value": 90.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "links": [
+        {
+          "title": "Lion drill-down",
+          "url": "/d/systems-lion-v1?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 8,
+    "y": 0
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Lion CPU %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current CPU usage % on lion (Windows). Same Telegraf inputs.cpu schema\n//   as bobcat -- cpu=cpu-total row holds the aggregate.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, _field=usage_active, machine=lion\n//   tag cpu=cpu-total (Telegraf native)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >50 / orange >75 / red >90\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_active\")\n  |> filter(fn: (r) => r.cpu == \"cpu-total\")\n  |> filter(fn: (r) => r.machine == \"lion\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Lion CPU\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Lion CPU",
+  "type": "stat"
+}

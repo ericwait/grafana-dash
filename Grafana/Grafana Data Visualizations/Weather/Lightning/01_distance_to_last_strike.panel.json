@@ -1,0 +1,83 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Glanceable safety stat -- miles to the most recent lightning strike. Red <=6 mi, amber 6-10 mi, green >10 mi. Source: cobham_ln_lightning_last_distance.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Distance to Last Strike",
+      "mappings": [
+        {
+          "type": "special",
+          "options": {
+            "match": "null",
+            "result": {
+              "text": "No recent strike",
+              "color": "text",
+              "index": 0
+            }
+          }
+        }
+      ],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "red",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": 6
+          },
+          {
+            "color": "green",
+            "value": 10
+          }
+        ]
+      },
+      "unit": "lengthmi"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 0,
+    "y": 0
+  },
+  "id": 1,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Lightning -- Distance to Last Strike\n// Category: Glanceable (quick decision-making)\n// =============================================================================\n// PURPOSE\n//   Show the distance (miles) of the most recent detected lightning strike.\n//   This is one of three \"spot value\" stats that together answer the question\n//   \"do I need to act right now?\"\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   The users standard convention uses a moving-average pipeline with a buffer\n//   window. That pattern is for *trend* panels. This is a \"right now\" stat, so\n//   we want the literal latest value and we deliberately ignore the dashboard\n//   time range for the value lookup (a wide -7d lookback guarantees we find the\n//   most recent strike). The sparkline panel (05_strikes_sparkline.flux) is the\n//   companion that DOES use the smoothing pattern.\n//\n// ENTITY\n//   cobham_ln_lightning_last_distance -- lower-res cloud API from the Tempest\n//   station. Already stored in miles (no unit conversion needed).\n//   The tempest_lightning_last_distance equivalent (high-res local UDP) is NOT\n//   exported by this HA->Influx setup; cobham_ln_* is the canonical source for\n//   all lightning panels in this project.\n//   Sample resolution: ~35 min average between records.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : length / miles (mi)\n//   Decimals       : 1\n//   Color mode     : Background\n//   Graph mode     : None  (use the sparkline panel for trend context)\n//   Text mode      : Value and name\n//   Thresholds (Absolute, ascending -- higher distance = safer):\n//     red    : -Infinity   (close strike, < 6 mi)\n//     orange : 6           (caution zone, 6-10 mi)\n//     green  : 10          (safe, > 10 mi)\n//   Value mappings:\n//     null / no data -> \"--\"   (text \"No recent strike\")\n//   No data state  : \"No data\" with reduce option \"Last *\"\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -7d, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_lightning_last_distance\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Shape and rename for human-readable legend / tooltip\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_lightning_last_distance: \"Distance (mi)\"})\n\n  |> yield(name: \"Distance to Last Strike\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Distance to Last Strike",
+  "type": "stat"
+}

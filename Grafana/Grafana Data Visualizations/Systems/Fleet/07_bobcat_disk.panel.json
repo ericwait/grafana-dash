@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Root volume (/) used %. Telegraf inputs.disk reports per-mount; adjust the path filter in the Flux to point at /Volumes/Drobo or another volume if the root partition is not the interesting one for storage health.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Bobcat Disk",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 0,
+    "y": 8
+  },
+  "id": 7,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat Disk %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current root volume usage % on bobcat. Telegraf inputs.disk emits one\n//   row per mount; we filter to / (the macOS APFS root). Adjust to a\n//   different path (/Volumes/Drobo, /Volumes/lacie) if a different volume\n//   is more useful as the glanceable health indicator.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent\n//   tags: machine=bobcat, path=/\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Bobcat Disk\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Bobcat Disk",
+  "type": "stat"
+}

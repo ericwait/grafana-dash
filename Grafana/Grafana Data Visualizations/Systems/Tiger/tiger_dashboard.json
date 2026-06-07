@@ -1,0 +1,1148 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFLUXDB",
+      "label": "InfluxDB",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "influxdb",
+      "pluginName": "InfluxDB"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.0"
+    },
+    {
+      "type": "datasource",
+      "id": "influxdb",
+      "name": "InfluxDB",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "text",
+      "name": "Text",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "bargauge",
+      "name": "Bar gauge",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Deep inspection of tiger (Synology DS1819+, 8 bays, scraped via SNMP from bobcat). Core section: CPU / memory stats, system temp and status, CPU and memory history, load average, volume capacity, per-NIC throughput. Bespoke Synology section: per-drive temperatures (now + history) and consolidated fan / power / RAID health. Several metrics are computed -- see each dd*.flux header.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "dashboard",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Back to Fleet",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/systems-fleet-v1"
+    }
+  ],
+  "liveNow": false,
+  "panels": [
+    {
+      "description": "",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "options": {
+        "mode": "markdown",
+        "content": "# TIGER\n\nSynology DS1819+ - 8-bay NAS via SNMP",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "title": "",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current CPU usage % on tiger (Synology DS1819+ via SNMP), computed 100 - usage_idle. Anything sustained >25% on the NAS is unusual and worth checking what is running.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "CPU",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 25.0
+              },
+              {
+                "color": "orange",
+                "value": 50.0
+              },
+              {
+                "color": "red",
+                "value": 80.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 3
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- CPU % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current CPU usage % on tiger (Synology DS1819+, scraped via SNMP from\n//   bobcat). UCD-SNMP-MIB publishes usage_idle but not usage_active, so we\n//   compute 100 - idle. Anything sustained >25% on a Synology is unusual\n//   and worth checking what is running.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, _field=usage_idle, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_idle\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: 100.0 - r._value}))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"CPU\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Genuine memory usage % (total - available - buffered - cached) / total. DSM does aggressive buffer/cache, so this cache-excluding figure is the meaningful one; 50-70% is normal.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "displayName": "Memory",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 3
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Memory % (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current genuine memory usage % on tiger. DSM does aggressive buffer/\n//   cache, so we subtract buffered + cached (not just available) from total\n//   to get real working-set usage: (total - available - buffered - cached)\n//   / total. Values in the 50-70% range during normal operation are normal.\n//\n// ENTITY\n//   bucket=systems, _measurement=mem, machine=tiger\n//   fields: total_kib, available_kib, buffered_kib, cached_kib\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) =>\n      r._field == \"total_kib\"\n      or r._field == \"available_kib\"\n      or r._field == \"buffered_kib\"\n      or r._field == \"cached_kib\"\n  )\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value:\n          (\n              float(v: r.total_kib)\n              - float(v: r.available_kib)\n              - float(v: r.buffered_kib)\n              - float(v: r.cached_kib)\n          )\n          / float(v: r.total_kib)\n          * 100.0,\n  }))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Memory\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Chassis/system temperature in deg C (synoSystemTemperature), distinct from the per-drive temperatures below.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "displayName": "System temp",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 45.0
+              },
+              {
+                "color": "orange",
+                "value": 55.0
+              },
+              {
+                "color": "red",
+                "value": 65.0
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 3
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- System temperature (now)\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Current chassis/system temperature in deg C reported by the Synology\n//   system MIB (synoSystemTemperature). This is the box-level temperature,\n//   distinct from the per-drive temperatures tracked below.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_temperature,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_temperature\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"System temp\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "System temp",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Overall Synology system status (synoSystemStatus): 1 = Normal, 2 = Failed. Mapped to OK / Failed and colored green / red.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "displayName": "System status",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "OK",
+                  "index": 0
+                },
+                "2": {
+                  "text": "Failed",
+                  "index": 1
+                },
+                "11": {
+                  "text": "Degraded",
+                  "index": 2
+                },
+                "12": {
+                  "text": "Crashed",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1.5
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 3
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- System status (now)\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Overall Synology system status (synoSystemStatus): 1 = Normal, 2 =\n//   Failed. The panel maps the raw integer to OK / Failed text and colors\n//   green / red via thresholds (anything above 1 is red).\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_status, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"System status\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "System status",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "CPU usage % over the time range, computed as 100 - usage_idle from the SNMP scrape.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 25.0
+              },
+              {
+                "color": "orange",
+                "value": 50.0
+              },
+              {
+                "color": "red",
+                "value": 80.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "id": 5,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- CPU history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   CPU usage % over the time range, computed as 100 - usage_idle from the\n//   SNMP UCD-SNMP-MIB scrape (no usage_active is published). One line.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, _field=usage_idle, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_idle\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> map(fn: (r) => ({r with _value: 100.0 - r._value}))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"CPU\")\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"CPU history\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Genuine memory usage % over the time range, using the same buffer/cache-excluding formula as the headline tile.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "id": 6,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Memory history\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Genuine memory usage % over the time range, using the same\n//   buffer/cache-excluding formula as the headline tile:\n//   (total - available - buffered - cached) / total. Pivoted per window so\n//   the four fields line up before the arithmetic.\n//\n// ENTITY\n//   bucket=systems, _measurement=mem, machine=tiger\n//   fields: total_kib, available_kib, buffered_kib, cached_kib\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"mem\")\n  |> filter(fn: (r) =>\n      r._field == \"total_kib\"\n      or r._field == \"available_kib\"\n      or r._field == \"buffered_kib\"\n      or r._field == \"cached_kib\"\n  )\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _value:\n          (\n              float(v: r.total_kib)\n              - float(v: r.available_kib)\n              - float(v: r.buffered_kib)\n              - float(v: r.cached_kib)\n          )\n          / float(v: r.total_kib)\n          * 100.0,\n  }))\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"Memory used\")\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Memory history\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "1 / 5 / 15-minute load average. On the 8-core DS1819+, sustained load above ~8 means the run queue (including disk IO wait) is saturated -- a better signal than CPU% alone.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 6,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 4.0
+              },
+              {
+                "color": "orange",
+                "value": 8.0
+              },
+              {
+                "color": "red",
+                "value": 16.0
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "id": 7,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Load average\n// Category: Retrospective (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   1 / 5 / 15-minute load average over the time range (UCD-SNMP-MIB\n//   laLoad). On the 8-core DS1819+, sustained load above ~8 means the CPU\n//   run queue is saturated -- a better saturation signal than CPU% alone\n//   because it captures IO wait from the disk array.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, machine=tiger\n//   fields: load1, load5, load15\n// =============================================================================\n\nbase = from(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n\nload1 = base\n  |> filter(fn: (r) => r._field == \"load1\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"1 min\")\n\nload5 = base\n  |> filter(fn: (r) => r._field == \"load5\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"5 min\")\n\nload15 = base\n  |> filter(fn: (r) => r._field == \"load15\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> set(key: \"_field\", value: \"15 min\")\n\nunion(tables: [load1, load5, load15])\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Load average\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Load average",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Used % per Synology volume from the synology_raid table (total_size - free_size) / total_size. Volume 1 is the ~60 TB main array. Using synology_raid avoids the bind-mount and pseudo-memory rows in the disk table.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70.0
+              },
+              {
+                "color": "orange",
+                "value": 85.0
+              },
+              {
+                "color": "red",
+                "value": 95.0
+              }
+            ]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "id": 8,
+      "options": {
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Volume capacity\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Used % per Synology volume, computed from the synology_raid table as\n//   (total_size - free_size) / total_size. One bar per volume (Volume 1 is\n//   the ~60 TB main array), labeled by the volume name. Using synology_raid\n//   avoids the dozens of bind-mount and pseudo-memory rows the disk table\n//   carries.\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_raid, machine=tiger\n//   fields: total_size, free_size (bytes); tag name (one series per volume)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_raid\")\n  |> filter(fn: (r) => r._field == \"total_size\" or r._field == \"free_size\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> pivot(rowKey: [\"name\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      name: r.name,\n      _value: (float(v: r.total_size) - float(v: r.free_size))\n          / float(v: r.total_size) * 100.0,\n  }))\n  |> keep(columns: [\"_value\", \"name\"])\n  |> rename(columns: {name: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Volume capacity\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Volume capacity",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "rx + tx bytes/sec per physical uplink (eth0-eth4), one line each. The docker/ovs bridge interfaces in the SNMP IF-MIB are filtered out. Computed via derivative() over the byte counters.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 23
+      },
+      "id": 9,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Network throughput per interface\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   rx + tx bytes/sec for each physical uplink on tiger, one line per\n//   interface. The SNMP IF-MIB scrape exposes ~40 interfaces including a\n//   docker/ovs bridge zoo; we keep only the physical eth0-eth4 NICs (the\n//   DS1819+ has 4 onboard plus an add-in 10 GbE). Computed via derivative()\n//   over the cumulative byte counters.\n//\n// ENTITY\n//   bucket=systems, _measurement=net, machine=tiger\n//   fields bytes_recv, bytes_sent; tag interface (filtered to ^eth)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> filter(fn: (r) => r.interface =~ /^eth[0-9]+$/)\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"interface\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"interface\"])\n  |> rename(columns: {interface: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Network throughput\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Network throughput by interface",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Current temperature in deg C for each of the 8 bays (Disk 1..Disk 8). A single hot drive relative to its neighbors is an early failure / airflow signal. Drives reporting -1 (no SMART temp) are dropped.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 45.0
+              },
+              {
+                "color": "orange",
+                "value": 55.0
+              },
+              {
+                "color": "red",
+                "value": 65.0
+              }
+            ]
+          },
+          "unit": "celsius",
+          "min": 0,
+          "max": 70
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 23
+      },
+      "id": 10,
+      "options": {
+        "displayMode": "lcd",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "valueMode": "color"
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Drive temperatures (now)\n// Category: Glanceable (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Current temperature in deg C for each of the 8 bays, one bar per drive\n//   (synology_drive table, tag id = \"Disk 1\"..\"Disk 8\"). A single hot drive\n//   relative to its neighbors is an early failure / airflow signal. Drives\n//   that do not report SMART temp publish -1; we drop those (temp > 0).\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_drive, _field=temperature,\n//   machine=tiger; tag id (one bar per bay)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_drive\")\n  |> filter(fn: (r) => r._field == \"temperature\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> filter(fn: (r) => r._value > 0)\n  |> last()\n  |> keep(columns: [\"_value\", \"id\"])\n  |> rename(columns: {id: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Drive temperatures\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Drive temperatures (now)",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Per-drive temperature in deg C over the time range, one line per bay. The spread between coolest and hottest drive over time surfaces a failing drive or a dying chassis fan.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 6,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 45.0
+              },
+              {
+                "color": "orange",
+                "value": 55.0
+              },
+              {
+                "color": "red",
+                "value": 65.0
+              }
+            ]
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 31
+      },
+      "id": 11,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Drive temperatures history\n// Category: Retrospective (bespoke -- Synology)\n// =============================================================================\n// PURPOSE\n//   Per-drive temperature in deg C over the time range, one line per bay.\n//   Watching the spread between the coolest and hottest drive over time\n//   surfaces a failing drive or a dying chassis fan before a single\n//   snapshot would.\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_drive, _field=temperature,\n//   machine=tiger; tag id (one line per bay)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_drive\")\n  |> filter(fn: (r) => r._field == \"temperature\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> filter(fn: (r) => r._value > 0)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"id\"])\n  |> rename(columns: {id: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Drive temperatures history\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Drive temperatures history",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "System fan / CPU fan / power-supply / RAID status as four mini-tiles. Each is a Synology enum: 1 = Normal (OK, green); fans and power use 2 = Failed; RAID uses 11 = Degraded, 12 = Crashed (2-10 are in-progress repair/scrub/expand). Anything above OK is red.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "displayName": "${__field.name}",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "OK",
+                  "index": 0
+                },
+                "2": {
+                  "text": "Failed",
+                  "index": 1
+                },
+                "11": {
+                  "text": "Degraded",
+                  "index": 2
+                },
+                "12": {
+                  "text": "Crashed",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1.5
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 31
+      },
+      "id": 12,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (System fan query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile A\n// =============================================================================\n// PURPOSE\n//   System (chassis) fan status: 1 = Normal, 2 = Failed. One of four\n//   mini-tiles in the Health status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_system_fan_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_system_fan_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"System fan\"})\n  |> set(key: \"_field\", value: \"System fan\")\n  |> yield(name: \"System fan\")\n",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (CPU fan query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile B\n// =============================================================================\n// PURPOSE\n//   CPU fan status: 1 = Normal, 2 = Failed. Mini-tile B of the Health\n//   status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_cpu_fan_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_cpu_fan_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"CPU fan\"})\n  |> set(key: \"_field\", value: \"CPU fan\")\n  |> yield(name: \"CPU fan\")\n",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (Power query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile C\n// =============================================================================\n// PURPOSE\n//   Power-supply status: 1 = Normal, 2 = Failed. Mini-tile C of the Health\n//   status panel; renames _value to the tile label.\n//\n// ENTITY\n//   bucket=systems, _measurement=system, _field=syno_power_status,\n//   machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"system\")\n  |> filter(fn: (r) => r._field == \"syno_power_status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"Power\"})\n  |> set(key: \"_field\", value: \"Power\")\n  |> yield(name: \"Power\")\n",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Health status (RAID query)\n// Category: Glanceable (bespoke -- Synology), multi-query tile D\n// =============================================================================\n// PURPOSE\n//   RAID/volume status from the synology_raid table: 1 = Normal, 2-10 =\n//   in-progress activity (repair / scrub / expand), 11 = Degraded, 12 =\n//   Crashed. Mini-tile D of the Health status panel; renames _value to the\n//   tile label. If more than one volume exists this reduces to the last\n//   one; split per name if that ever matters.\n//\n// ENTITY\n//   bucket=systems, _measurement=synology_raid, _field=status, machine=tiger\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"synology_raid\")\n  |> filter(fn: (r) => r._field == \"status\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"RAID\"})\n  |> set(key: \"_field\", value: \"RAID\")\n  |> yield(name: \"RAID\")\n",
+          "refId": "D"
+        }
+      ],
+      "title": "Health status",
+      "type": "stat"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "systems",
+    "tiger",
+    "drilldown"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Tiger Drill-down",
+  "uid": "systems-tiger-v1",
+  "version": 1,
+  "weekStart": ""
+}

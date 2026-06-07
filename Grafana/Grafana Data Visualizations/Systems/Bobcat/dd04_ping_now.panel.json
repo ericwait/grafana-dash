@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Current ICMP round-trip latency from the 10 Gbit NIC to Google DNS (inputs.ping, count=1). A spike or null flags upstream connectivity trouble distinct from a busy host.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Ping 8.8.8.8",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 20.0
+          },
+          {
+            "color": "orange",
+            "value": 50.0
+          },
+          {
+            "color": "red",
+            "value": 100.0
+          }
+        ]
+      },
+      "unit": "ms"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 0
+  },
+  "id": 4,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Bobcat Drill-down -- Ping latency to 8.8.8.8 (now)\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current round-trip latency from the 10 Gbit NIC to Google DNS.\n//   inputs.ping runs count=1 every interval; average_response_ms is the\n//   single-sample RTT. A sudden climb (or null, see packet loss panel)\n//   flags upstream connectivity trouble distinct from a busy host.\n//\n// ENTITY\n//   bucket=systems, _measurement=ping, _field=average_response_ms,\n//   machine=bobcat\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ping\")\n  |> filter(fn: (r) => r._field == \"average_response_ms\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Ping\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Ping 8.8.8.8",
+  "type": "stat"
+}

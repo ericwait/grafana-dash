@@ -1,0 +1,82 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Synology DS1819+ scraped via SNMP from bobcat. UCD-SNMP-MIB publishes usage_idle but not usage_active; we compute 100 - idle. Anything sustained >25% on a Synology is unusual and worth checking what is running.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "Tiger CPU",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 50.0
+          },
+          {
+            "color": "orange",
+            "value": 75.0
+          },
+          {
+            "color": "red",
+            "value": 90.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "links": [
+        {
+          "title": "Tiger drill-down",
+          "url": "/d/systems-tiger-v1?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 16,
+    "y": 0
+  },
+  "id": 3,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Tiger CPU %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current CPU usage % on tiger. Tiger comes via SNMP from bobcat\n//   (Systems/Tiger/tiger_snmp.conf), and UCD-SNMP-MIB does NOT publish a\n//   composite usage_active field. It does publish usage_idle, so we compute\n//   active = 100 - idle.\n//\n//   The processors.converter block in tiger_snmp.conf already forces\n//   usage_idle from INTEGER to FLOAT to match the bobcat and lion native\n//   schema, so the (100.0 - r._value) arithmetic produces a float.\n//\n// ENTITY\n//   bucket=systems, _measurement=cpu, _field=usage_idle, machine=tiger\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >50 / orange >75 / red >90\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"cpu\")\n  |> filter(fn: (r) => r._field == \"usage_idle\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: 100.0 - r._value}))\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Tiger CPU\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Tiger CPU",
+  "type": "stat"
+}

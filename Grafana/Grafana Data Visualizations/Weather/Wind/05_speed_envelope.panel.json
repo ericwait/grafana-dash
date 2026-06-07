@@ -1,0 +1,142 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Wind speed plus gust ceiling and lull floor over the dashboard time range. Distance between gust and lull reads as turbulence. Threshold lines drawn at 10/20/30 mph.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 10
+          },
+          {
+            "color": "orange",
+            "value": 20
+          },
+          {
+            "color": "red",
+            "value": 30
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": [
+      {
+        "matcher": {
+          "id": "byName",
+          "options": "Gust"
+        },
+        "properties": [
+          {
+            "id": "custom.lineStyle",
+            "value": {
+              "fill": "dash",
+              "dash": [
+                10,
+                10
+              ]
+            }
+          },
+          {
+            "id": "custom.lineWidth",
+            "value": 1
+          },
+          {
+            "id": "custom.fillOpacity",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "matcher": {
+          "id": "byName",
+          "options": "Lull"
+        },
+        "properties": [
+          {
+            "id": "custom.lineStyle",
+            "value": {
+              "fill": "dash",
+              "dash": [
+                10,
+                10
+              ]
+            }
+          },
+          {
+            "id": "custom.lineWidth",
+            "value": 1
+          },
+          {
+            "id": "custom.fillOpacity",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  "gridPos": {
+    "h": 12,
+    "w": 12,
+    "x": 12,
+    "y": 4
+  },
+  "id": 5,
+  "options": {
+    "tooltip": {
+      "mode": "multi",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Wind -- Speed Envelope (Speed + Gust + Lull over Time)\n// Category: Retrospective / context for the four glanceable stats\n// =============================================================================\n// PURPOSE\n//   Time series showing wind speed alongside the gust ceiling and lull floor.\n//   The vertical distance between gust and lull at any moment reveals the\n//   turbulence character of that period. Spans the dashboard time picker so\n//   it doubles as a \"what has the wind been doing\" review panel.\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   tempest_wind_speed has 2.4-second resolution -- without smoothing, the\n//   line is a chaotic mess. Even small smoothing (n=5) settles it without\n//   hiding real gust character. Gust and lull are already 1-min rolled so\n//   they do not need much.\n//\n// ENTITIES\n//   tempest_wind_speed       -- raw, 2.4s resolution, mph\n//   tempest_wind_gust        -- 1-min max, mph\n//   tempest_wind_lull        -- 1-min min, mph\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : velocity / miles per hour (mph)\n//   Line styling   :\n//     \"Wind speed\"  -> main line, line width 2, fill opacity 10\n//     \"Gust\"        -> dashed line on top, line width 1, no fill\n//     \"Lull\"        -> dashed line below, line width 1, no fill\n//   Thresholds     : overlay at 10 (yellow), 20 (orange), 30 (red) -- lines, no fill\n//   Legend         : visible, bottom\n//   Connect null   : Always\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\n// smooth_n is intentionally small because tempest_wind_speed has a 2.4-second\n// cadence: very mild smoothing settles the chaos without hiding gust character.\nsmooth_n = 5\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\n// Buffers so the moving average is seeded before the visible window begins.\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_speed\"\n     or r[\"entity_id\"] == \"tempest_wind_gust\"\n     or r[\"entity_id\"] == \"tempest_wind_lull\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n\n  // Per-entity smoothing -- each series gets the same smooth_n.\n  |> movingAverage(n: smooth_n)\n\n  // Crop back to the dashboards visible range.\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  // Shape and rename for human-readable legend / tooltip.\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {\n      tempest_wind_speed: \"Wind speed\",\n      tempest_wind_gust: \"Gust\",\n      tempest_wind_lull: \"Lull\",\n    })\n\n  |> yield(name: \"Wind Envelope\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Wind Envelope",
+  "type": "timeseries"
+}

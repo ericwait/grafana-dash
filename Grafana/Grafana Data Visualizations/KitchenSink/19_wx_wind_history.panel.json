@@ -1,0 +1,134 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Wind speed with gust/lull envelope, smoothed.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 6,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 10.0
+          },
+          {
+            "color": "orange",
+            "value": 20.0
+          },
+          {
+            "color": "red",
+            "value": 30.0
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": [
+      {
+        "matcher": {
+          "id": "byName",
+          "options": "Gust"
+        },
+        "properties": [
+          {
+            "id": "custom.lineStyle",
+            "value": {
+              "fill": "dash",
+              "dash": [
+                8,
+                6
+              ]
+            }
+          },
+          {
+            "id": "custom.fillOpacity",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "matcher": {
+          "id": "byName",
+          "options": "Lull"
+        },
+        "properties": [
+          {
+            "id": "custom.lineStyle",
+            "value": {
+              "fill": "dash",
+              "dash": [
+                8,
+                6
+              ]
+            }
+          },
+          {
+            "id": "custom.fillOpacity",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 10
+  },
+  "id": 19,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink: wind speed / gust / lull envelope, smoothed\nsmooth_n = 5\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n        r[\"entity_id\"] == \"tempest_wind_speed\"\n     or r[\"entity_id\"] == \"tempest_wind_gust\"\n     or r[\"entity_id\"] == \"tempest_wind_lull\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {\n      tempest_wind_speed: \"Wind speed\",\n      tempest_wind_gust: \"Gust\",\n      tempest_wind_lull: \"Lull\",\n    })\n  |> yield(name: \"Wind Envelope\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Wind History",
+  "type": "timeseries"
+}

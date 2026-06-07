@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "1-minute mean wind speed (Tempest).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Wind",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 10.0
+          },
+          {
+            "color": "orange",
+            "value": 20.0
+          },
+          {
+            "color": "red",
+            "value": 30.0
+          }
+        ]
+      },
+      "unit": "velocitymph"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 6,
+    "y": 2
+  },
+  "id": 4,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink now-tile: Wind\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_wind_speed_average\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Wind\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Wind",
+  "type": "stat"
+}

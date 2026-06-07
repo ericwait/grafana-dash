@@ -1,0 +1,98 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Root (APFS /), NVMe stick (/Volumes/nvmeStick, ~1.8 TB), and Drobo DAS (/Volumes/Drobo, ~96 TiB) shown as three labeled mini-tiles within one panel. Each is its own query (refId A/B/C) that renames _value to the volume label, so the tile shows that label + its value, colored by the shared disk thresholds.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 1,
+      "displayName": "${__field.name}",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          },
+          {
+            "color": "yellow",
+            "value": 70.0
+          },
+          {
+            "color": "orange",
+            "value": 85.0
+          },
+          {
+            "color": "red",
+            "value": 95.0
+          }
+        ]
+      },
+      "unit": "percent",
+      "links": [
+        {
+          "title": "Bobcat drill-down",
+          "url": "/d/systems-bobcat-v1?${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 0,
+    "y": 8
+  },
+  "id": 7,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": true
+    },
+    "textMode": "value_and_name",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat Disk %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current root volume usage % on bobcat. Telegraf inputs.disk emits one\n//   row per mount; we filter to / (the macOS APFS root). Adjust to a\n//   different path (/Volumes/Drobo, /Volumes/lacie) if a different volume\n//   is more useful as the glanceable health indicator.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent\n//   tags: machine=bobcat, path=/\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"Root\"})\n  |> set(key: \"_field\", value: \"Root\")\n  |> yield(name: \"Root\")\n",
+      "refId": "A"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat NVMe Stick %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   External NVMe enclosure mounted at /Volumes/nvmeStick on bobcat.\n//   Roughly 1.8 TB used as fast working storage (probably Immich working\n//   set, scratch space). Worth a top-row tile because it fills faster\n//   than the Drobo and matters for active workflows.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent\n//   tags: machine=bobcat, path=/Volumes/nvmeStick\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/Volumes/nvmeStick\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"NVMe\"})\n  |> set(key: \"_field\", value: \"NVMe\")\n  |> yield(name: \"NVMe\")\n",
+      "refId": "B"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Fleet -- Bobcat Drobo %\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Drobo DAS mounted at /Volumes/Drobo on bobcat. 96 TiB array used as\n//   bulk media / archive storage. Slow but big -- the % climbs gradually\n//   over months, so yellow/orange thresholds give plenty of lead time to\n//   buy more capacity.\n//\n// ENTITY\n//   bucket=systems, _measurement=disk, _field=used_percent\n//   tags: machine=bobcat, path=/Volumes/Drobo\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : percent\n//   Decimals       : 1\n//   Thresholds     : green / yellow >70 / orange >85 / red >95\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"disk\")\n  |> filter(fn: (r) => r._field == \"used_percent\")\n  |> filter(fn: (r) => r.machine == \"bobcat\")\n  |> filter(fn: (r) => r.path == \"/Volumes/Drobo\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> rename(columns: {_value: \"Drobo\"})\n  |> set(key: \"_field\", value: \"Drobo\")\n  |> yield(name: \"Drobo\")\n",
+      "refId": "C"
+    }
+  ],
+  "title": "Bobcat Disks",
+  "type": "stat"
+}

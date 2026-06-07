@@ -1,0 +1,79 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Outdoor temperature (Tempest).",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 0,
+      "displayName": "Temp",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          },
+          {
+            "color": "green",
+            "value": 45.0
+          },
+          {
+            "color": "yellow",
+            "value": 80.0
+          },
+          {
+            "color": "orange",
+            "value": 90.0
+          },
+          {
+            "color": "red",
+            "value": 100.0
+          }
+        ]
+      },
+      "unit": "fahrenheit"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 3,
+    "x": 0,
+    "y": 2
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// KitchenSink now-tile: Temperature\nfrom(bucket: \"homeassistant\")\n  |> range(start: -15m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_temperature\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n  |> keep(columns: [\"_value\"])\n  |> yield(name: \"Temperature\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Temp",
+  "type": "stat"
+}

@@ -1,0 +1,75 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "Storm-watch stat -- change in pressure over the last 3 hours via Flux reduce. Rapid fall = storm imminent.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "thresholds"
+      },
+      "decimals": 3,
+      "displayName": "3h Pressure Trend",
+      "mappings": [],
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "red",
+            "value": null
+          },
+          {
+            "color": "orange",
+            "value": -0.15
+          },
+          {
+            "color": "yellow",
+            "value": -0.09
+          },
+          {
+            "color": "green",
+            "value": -0.03
+          }
+        ]
+      },
+      "unit": "inhg"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 4,
+    "w": 12,
+    "x": 12,
+    "y": 0
+  },
+  "id": 2,
+  "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+      "calcs": [
+        "lastNotNull"
+      ],
+      "fields": "",
+      "values": false
+    },
+    "textMode": "value",
+    "wideLayout": true
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Atmospheric -- 3-Hour Pressure Trend\n// Category: Glanceable (storm prediction)\n// =============================================================================\n// PURPOSE\n//   Difference between the current pressure and the pressure 3 hours ago,\n//   in inHg. This is the classic sailors-rule storm-watch metric:\n//\n//     |delta| < 0.03 inHg over 3h  -> steady, fair conditions continue\n//     -0.09 < delta < -0.03         -> slow fall, mild weather change\n//     -0.15 < delta < -0.09         -> moderate fall, storm in 12-24h\n//     delta < -0.15                 -> rapid fall, severe storm imminent\n//     delta > +0.03                 -> rising, weather improving\n//\n//   Conversion: 1 hPa per 3h is approximately 0.03 inHg per 3h.\n//\n// NEW PATTERN: FIRST-TO-LAST REDUCE\n//   Flux does not have a built-in \"value now minus value N hours ago\" function\n//   that gives a clean single-row output. We use reduce to walk the 3h range\n//   in time order, capturing the first value seen and updating the last value\n//   on every record. After reduce, one map step computes the delta.\n//\n//   This pattern is reusable for any \"trend over N hours\" stat in the library.\n//\n// ENTITY\n//   tempest_air_pressure (inHg, ~70s resolution -- gives ~150 samples in 3h)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : pressure / inches of mercury (inhg)\n//   Decimals       : 3\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more negative delta = worse):\n//     red    : -Infinity   (very rapid fall, < -0.15 inHg / 3h)\n//     orange : -0.15       (rapid fall)\n//     yellow : -0.09       (moderate fall)\n//     green  : -0.03       (steady or rising)\n//   Optional value mappings:\n//     ranges around 0 mapped to \"Steady\" for readability.\n//   Optional: a \"+\" prefix on positive values via display name pattern so\n//   rising pressure reads clearly.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -3h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  // Ensure chronological order so reduces \"first\" really is the oldest record.\n  |> sort(columns: [\"_time\"], desc: false)\n\n  // Ungroup so reduce sees one big table.\n  |> group()\n\n  // Walk the table once: first_val locks on the first record, last_val updates\n  // every iteration. After reduce, the table is one row with both values.\n  |> reduce(\n      identity: {first_val: 0.0, last_val: 0.0, seen: false},\n      fn: (r, accumulator) => ({\n          first_val:\n            if accumulator.seen\n              then accumulator.first_val\n              else float(v: r._value),\n          last_val: float(v: r._value),\n          seen: true,\n      })\n  )\n\n  // Compute the delta. Guard against the empty-range case (seen still false)\n  // by emitting 0 -- the panel will read \"Steady\" via value mappings.\n  |> map(fn: (r) => ({\n      _time: now(),\n      _value: if r.seen then r.last_val - r.first_val else 0.0,\n    }))\n\n  |> rename(columns: {_value: \"3h delta (inHg)\"})\n  |> yield(name: \"Pressure 3h Trend\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "3h Pressure Trend",
+  "type": "stat"
+}

@@ -1,0 +1,77 @@
+{
+  "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+  },
+  "description": "rx + tx bytes/sec per physical uplink (eth0-eth4), one line each. The docker/ovs bridge interfaces in the SNMP IF-MIB are filtered out. Computed via derivative() over the byte counters.",
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "lineInterpolation": "smooth",
+        "lineWidth": 2,
+        "fillOpacity": 8,
+        "gradientMode": "opacity",
+        "spanNulls": true,
+        "showPoints": "never",
+        "stacking": {
+          "mode": "none",
+          "group": "A"
+        },
+        "axisPlacement": "auto",
+        "scaleDistribution": {
+          "type": "linear"
+        },
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "blue",
+            "value": null
+          }
+        ]
+      },
+      "unit": "Bps"
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 20
+  },
+  "id": 9,
+  "options": {
+    "tooltip": {
+      "mode": "single",
+      "sort": "none"
+    },
+    "legend": {
+      "showLegend": true,
+      "displayMode": "list",
+      "placement": "bottom",
+      "calcs": []
+    }
+  },
+  "pluginVersion": "10.4.0",
+  "targets": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "query": "// =============================================================================\n// PANEL: Tiger Drill-down -- Network throughput per interface\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   rx + tx bytes/sec for each physical uplink on tiger, one line per\n//   interface. The SNMP IF-MIB scrape exposes ~40 interfaces including a\n//   docker/ovs bridge zoo; we keep only the physical eth0-eth4 NICs (the\n//   DS1819+ has 4 onboard plus an add-in 10 GbE). Computed via derivative()\n//   over the cumulative byte counters.\n//\n// ENTITY\n//   bucket=systems, _measurement=net, machine=tiger\n//   fields bytes_recv, bytes_sent; tag interface (filtered to ^eth)\n// =============================================================================\n\nfrom(bucket: \"systems\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"net\")\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> filter(fn: (r) => r.machine == \"tiger\")\n  |> filter(fn: (r) => r.interface =~ /^eth[0-9]+$/)\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> group(columns: [\"interface\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\", \"interface\"])\n  |> rename(columns: {interface: \"_field\"})\n  |> group(columns: [\"_field\"])\n  |> yield(name: \"Network throughput\")\n",
+      "refId": "A"
+    }
+  ],
+  "title": "Network throughput by interface",
+  "type": "timeseries"
+}

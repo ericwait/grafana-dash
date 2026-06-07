@@ -1,0 +1,686 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_INFLUXDB",
+      "label": "InfluxDB",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "influxdb",
+      "pluginName": "InfluxDB"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.4.0"
+    },
+    {
+      "type": "datasource",
+      "id": "influxdb",
+      "name": "InfluxDB",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Combined pressure and precipitation glanceable panels. Top row: current pressure + 3h trend. Middle row: rain intensity, today total, yesterday total, duration. Bottom row: pressure and intensity history timeseries.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Glanceable spot value -- current local barometric pressure in inHg from tempest_air_pressure. Neutral color; the action is in the 3h trend panel.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "displayName": "Current Pressure",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "inhg"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Current Pressure\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   Current barometric pressure in inHg. The absolute value alone is not very\n//   actionable -- what matters for storm prediction is the trend (see panel\n//   02_pressure_trend_3h.flux). This stat is the anchor reading; the trend\n//   stat next to it provides the storm-watch interpretation.\n//\n// ENTITY\n//   tempest_air_pressure -- local barometric pressure from Tempest UDP.\n//   Unit: inHg. Resolution ~70s.\n//\n//   NOTE: This is LOCAL barometric, NOT sea-level adjusted. At elevation the\n//   reading will be lower than the \"29.92 inHg\" sea-level norm by roughly\n//   0.001 inHg per foot. The cobham_ln_pressure_sea_level entity exists if you\n//   prefer the sea-level value; swap the entity name to use it.\n//\n// WHY NO SMOOTHING / BUFFER WINDOW\n//   Spot-value stat. The companion history panel (03) shows the smoothed\n//   trend across the dashboard time range.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : pressure / inches of mercury (inhg)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds     : single neutral color (no threshold drama -- the trend\n//                    panel does the alerting). Use Grafana defaults or set a\n//                    single blue/gray step.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -10m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_air_pressure: \"Pressure (inHg)\"})\n\n  |> yield(name: \"Current Pressure\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Pressure",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Storm-watch stat -- change in pressure over the last 3 hours via Flux reduce. Rapid fall = storm imminent.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 3,
+          "displayName": "3h Pressure Trend",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -0.15
+              },
+              {
+                "color": "yellow",
+                "value": -0.09
+              },
+              {
+                "color": "green",
+                "value": -0.03
+              }
+            ]
+          },
+          "unit": "inhg"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- 3-Hour Pressure Trend\n// Category: Glanceable (storm prediction)\n// =============================================================================\n// PURPOSE\n//   Difference between the current pressure and the pressure 3 hours ago,\n//   in inHg. This is the classic sailors-rule storm-watch metric:\n//\n//     |delta| < 0.03 inHg over 3h  -> steady, fair conditions continue\n//     -0.09 < delta < -0.03         -> slow fall, mild weather change\n//     -0.15 < delta < -0.09         -> moderate fall, storm in 12-24h\n//     delta < -0.15                 -> rapid fall, severe storm imminent\n//     delta > +0.03                 -> rising, weather improving\n//\n//   Conversion: 1 hPa per 3h is approximately 0.03 inHg per 3h.\n//\n// NEW PATTERN: FIRST-TO-LAST REDUCE\n//   Flux does not have a built-in \"value now minus value N hours ago\" function\n//   that gives a clean single-row output. We use reduce to walk the 3h range\n//   in time order, capturing the first value seen and updating the last value\n//   on every record. After reduce, one map step computes the delta.\n//\n//   This pattern is reusable for any \"trend over N hours\" stat in the library.\n//\n// ENTITY\n//   tempest_air_pressure (inHg, ~70s resolution -- gives ~150 samples in 3h)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : pressure / inches of mercury (inhg)\n//   Decimals       : 3\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more negative delta = worse):\n//     red    : -Infinity   (very rapid fall, < -0.15 inHg / 3h)\n//     orange : -0.15       (rapid fall)\n//     yellow : -0.09       (moderate fall)\n//     green  : -0.03       (steady or rising)\n//   Optional value mappings:\n//     ranges around 0 mapped to \"Steady\" for readability.\n//   Optional: a \"+\" prefix on positive values via display name pattern so\n//   rising pressure reads clearly.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -3h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  // Ensure chronological order so reduces \"first\" really is the oldest record.\n  |> sort(columns: [\"_time\"], desc: false)\n\n  // Ungroup so reduce sees one big table.\n  |> group()\n\n  // Walk the table once: first_val locks on the first record, last_val updates\n  // every iteration. After reduce, the table is one row with both values.\n  |> reduce(\n      identity: {first_val: 0.0, last_val: 0.0, seen: false},\n      fn: (r, accumulator) => ({\n          first_val:\n            if accumulator.seen\n              then accumulator.first_val\n              else float(v: r._value),\n          last_val: float(v: r._value),\n          seen: true,\n      })\n  )\n\n  // Compute the delta. Guard against the empty-range case (seen still false)\n  // by emitting 0 -- the panel will read \"Steady\" via value mappings.\n  |> map(fn: (r) => ({\n      _time: now(),\n      _value: if r.seen then r.last_val - r.first_val else 0.0,\n    }))\n\n  |> rename(columns: {_value: \"3h delta (inHg)\"})\n  |> yield(name: \"Pressure 3h Trend\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "3h Pressure Trend",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Smoothed barometric pressure across the dashboard time range. Pairs with the precipitation history below for the storm-watch narrative.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 4,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "inhg"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Pressure History\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Smoothed barometric pressure across the dashboard time range. Pairs with\n//   the current and 3h-trend stats above to show the storm-watch story across\n//   any user-chosen window. A 24h range typically shows the gentle diurnal\n//   oscillation; a 7d range shows the underlying high/low pressure systems.\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   Pressure data is naturally smooth; small smoothing (n=5) removes\n//   sensor noise without affecting the trend shape.\n//\n// ENTITY\n//   tempest_air_pressure (inHg, ~70s)\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : pressure / inches of mercury (inhg)\n//   Line width     : 2\n//   Fill opacity   : 8\n//   Connect nulls  : Always\n//   Y-axis         : auto (range will naturally be tight; do not force a fixed\n//                    min/max because elevation shifts the absolute window).\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\nsmooth_n = 5\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 2m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_air_pressure\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_air_pressure: \"Pressure (inHg)\"})\n\n  |> yield(name: \"Pressure History\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Pressure History",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Glanceable -- current precipitation intensity in in/h from tempest_precipitation_intensity. Direct answer to the is-it-raining-and-how-hard question.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "displayName": "Rain Intensity",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.01
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 0.4
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Current Precipitation Intensity\n// Category: Glanceable\n// =============================================================================\n// PURPOSE\n//   How hard is it raining right now, in inches per hour. The single most\n//   useful \"is it raining\" indicator -- the value answers the question\n//   directly. Companion to the daily total and duration stats.\n//\n// ENTITY\n//   tempest_precipitation_intensity -- in/h, from local UDP. Resolution\n//   ~12 min (697s) -- this is the panel-side latency in seeing rain start.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : velocity / inches per hour (custom -- use \"in/h\" suffix)\n//                    Closest built-in unit is \"Inches per hour\" if available;\n//                    otherwise use \"short\" with a manual unit suffix.\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more intense rain = darker color):\n//     green  : -Infinity   (no rain or trace)\n//     yellow : 0.01        (any measurable rain)\n//     orange : 0.1         (moderate rain)\n//     red    : 0.4         (heavy rain / downpour)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -30m, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_precipitation_intensity\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_precipitation_intensity: \"Intensity (in/h)\"})\n\n  |> yield(name: \"Precipitation Intensity\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Rain Intensity",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Total precipitation since midnight today, converted from mm to inches inside the Flux query.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "displayName": "Rain Today",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.1
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "red",
+                "value": 1.0
+              }
+            ]
+          },
+          "unit": "lengthin"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Today\n// Category: Retrospective (running daily total)\n// =============================================================================\n// PURPOSE\n//   Total precipitation accumulated since midnight today. Updates throughout\n//   the day -- effectively a \"rain so far today\" running counter.\n//\n// NEW PATTERN: UNIT CONVERSION IN FLUX\n//   cobham_ln_precipitation_today is stored in millimeters. The project unit\n//   for precipitation is inches. We convert via map() inside Flux so the\n//   panel displays inches without needing Grafana-side conversion.\n//\n//     mm * 0.0393701 = inches\n//     (equivalently mm / 25.4 = inches)\n//\n//   The conversion factor is hardcoded; if we ever switch the project unit\n//   away from inches, update this map step and the unit code in the panel.\n//\n// ENTITY\n//   cobham_ln_precipitation_today (mm, ~17 min resolution from cloud API).\n//   Resets to 0 at midnight local time. No tempest_* equivalent; this is\n//   the canonical \"daily total\" entity.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : length / inches (lengthin)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more rain = noteworthy):\n//     green  : -Infinity   (dry day)\n//     yellow : 0.1         (light rain day)\n//     orange : 0.5         (notable rain)\n//     red    : 1.0         (heavy/significant rainfall day)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_today\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Convert mm to inches in-place.\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 0.0393701}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_today: \"Today (in)\"})\n\n  |> yield(name: \"Precipitation Today\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Rain Today",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Yesterdays precipitation total in inches (converted from mm in Flux), for day-over-day comparison.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "displayName": "Rain Yesterday",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.1
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "red",
+                "value": 1.0
+              }
+            ]
+          },
+          "unit": "lengthin"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Yesterday\n// Category: Retrospective (yesterdays daily total)\n// =============================================================================\n// PURPOSE\n//   Total precipitation that fell yesterday, for comparison with todays\n//   running total. Provides \"was yesterday wet or dry?\" context.\n//\n// ENTITY\n//   cobham_ln_precipitation_yesterday (mm) -- updates once per day. The\n//   resolution stat (~41000s, ~11h) reflects the long inter-record gap\n//   rather than any sensor latency. -36h lookback is safe.\n//\n//   Converted to inches in Flux to match the project unit convention.\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : length / inches (lengthin)\n//   Decimals       : 2\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds: same as 05_precip_today.flux for visual consistency.\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -36h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_yesterday\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // mm -> inches\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 0.0393701}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_yesterday: \"Yesterday (in)\"})\n\n  |> yield(name: \"Precipitation Yesterday\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Rain Yesterday",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Minutes of rain today, converted to seconds in Flux so Grafanas duration unit auto-formats to Xh Ym.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "displayName": "Rain Duration",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1800
+              },
+              {
+                "color": "orange",
+                "value": 7200
+              },
+              {
+                "color": "red",
+                "value": 21600
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Rain Duration Today\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   How many minutes it has rained today. Distinguishes \"0.3 inches in a\n//   30-minute downpour\" from \"0.3 inches over 8 hours of drizzle\" -- the same\n//   total can mean very different weather. Pairs with the daily-total stat.\n//\n// ENTITY\n//   cobham_ln_precipitation_duration_today (minutes) -- resets to 0 at\n//   midnight local time. ~67 min resolution.\n//\n// UNIT HANDLING\n//   Stored in minutes. We multiply by 60 in Flux to get seconds so Grafanas\n//   built-in \"seconds (s)\" unit auto-formats nicely as \"Xh Ym\" or \"Xm\".\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Stat\n//   Unit           : Time / seconds (s)   -- Grafana auto-formats to m/h\n//   Decimals       : 0\n//   Color mode     : Background\n//   Graph mode     : None\n//   Thresholds (Absolute, ascending -- more rain time = more notable):\n//     green  : -Infinity   (no rain time today)\n//     yellow : 1800        (30 minutes)\n//     orange : 7200        (2 hours)\n//     red    : 21600       (6 hours)\n// =============================================================================\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: -2h, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"cobham_ln_precipitation_duration_today\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> last()\n\n  // Convert minutes to seconds for Grafana duration formatting.\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * 60.0}))\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {cobham_ln_precipitation_duration_today: \"Rain Duration\"})\n\n  |> yield(name: \"Rain Duration Today\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Rain Duration",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "description": "Smoothed precipitation intensity across the dashboard time range. Threshold lines at 0.1 and 0.4 in/h.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 0.4
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 8,
+      "options": {
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        }
+      },
+      "pluginVersion": "10.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "// =============================================================================\n// PANEL: Atmospheric -- Precipitation Intensity History\n// Category: Retrospective\n// =============================================================================\n// PURPOSE\n//   Smoothed precipitation intensity across the dashboard time range. Tells\n//   the rain story: when it started, peak intensity, when it stopped. Pairs\n//   with the pressure history panel for a complete storm-watch narrative\n//   (falling pressure -> rising intensity is the canonical sequence).\n//\n// FOLLOWS THE BUFFER-AWARE SMOOTHING CONVENTION\n//   Light smoothing (n=3) -- precipitation intensity is naturally bursty,\n//   so aggressive smoothing would hide real rain events. Lower than the\n//   pressure history smoothing (n=5).\n//\n// ENTITY\n//   tempest_precipitation_intensity (in/h, ~12 min resolution).\n//\n// GRAFANA PANEL CONFIG\n//   Panel type     : Time series\n//   Unit           : short with \"in/h\" suffix, or custom unit\n//   Line width     : 2\n//   Fill opacity   : 20 (the area-under-curve reads as \"amount of rain\")\n//   Gradient mode  : opacity\n//   Connect nulls  : Always (treat gaps as zero rain)\n//   Thresholds     : overlay lines at 0.1 (yellow) and 0.4 (red) for\n//                    moderate / heavy rain reference.\n// =============================================================================\n\n// --- PANEL CONFIGURATION ---\nsmooth_n = 3\n// ---------------------------\n\nstart_ns  = int(v: v.timeRangeStart)\nwindow_ns = int(v: v.windowPeriod)\n\nma_buffer_ns   = window_ns * smooth_n\nseed_buffer_ns = int(v: 5m)\n\nqueryStart = time(v: start_ns - ma_buffer_ns - seed_buffer_ns)\n\nfrom(bucket: \"homeassistant\")\n  |> range(start: queryStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r[\"entity_id\"] == \"tempest_precipitation_intensity\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true)\n  |> fill(usePrevious: true)\n  |> movingAverage(n: smooth_n)\n\n  |> filter(fn: (r) => r[\"_time\"] >= v.timeRangeStart)\n\n  |> drop(columns: [\"_measurement\", \"_field\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"entity_id\"], valueColumn: \"_value\")\n  |> rename(columns: {tempest_precipitation_intensity: \"Intensity (in/h)\"})\n\n  |> yield(name: \"Precipitation Intensity History\")\n",
+          "refId": "A"
+        }
+      ],
+      "title": "Rain Intensity History",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "weather",
+    "pressure",
+    "precipitation",
+    "library",
+    "atmospheric"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Atmospheric Conditions",
+  "uid": "atmospheric-v1",
+  "version": 1,
+  "weekStart": ""
+}
